@@ -1,0 +1,2538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#08101e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>ACNi Pocket Studio V2 — Mobile Image &amp; Team Video Toolkit</title>
+  <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.min.js"></script>
+  <style>
+    :root {
+      --bg: #070e1b;
+      --panel: #0e1a2e;
+      --panel-2: #15243e;
+      --border: rgba(245, 196, 81, 0.24);
+      --border-soft: rgba(255, 255, 255, 0.09);
+      --gold: #f5c451;
+      --gold-dim: rgba(245, 196, 81, 0.14);
+      --mint: #48e2b4;
+      --mint-dim: rgba(72, 226, 180, 0.14);
+      --danger: #ff6b6b;
+      --text: #f3f6fb;
+      --muted: #93a9c6;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at top right, #132544 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.45;
+      overflow-x: hidden;
+      padding-bottom: 36px;
+    }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      background: rgba(7, 14, 27, 0.92);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      backdrop-filter: blur(10px);
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-badge {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, #f5c451, #c68d1b);
+      color: #070e1b; font-weight: 900; font-size: 14px;
+      display: grid; place-items: center; letter-spacing: -0.5px; flex-shrink: 0;
+    }
+    .brand h1 { font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand p { font-size: 10.5px; color: var(--gold); font-weight: 700; letter-spacing: 0.4px; }
+
+    .status-pill {
+      font-size: 10.5px; font-weight: 700; color: var(--mint);
+      background: var(--mint-dim); border: 1px solid rgba(72, 226, 180, 0.32);
+      padding: 5px 10px; border-radius: 999px; white-space: nowrap; flex-shrink: 0;
+    }
+
+    /* Mobile-First Navigation Tabs */
+    .tab-bar {
+      display: flex;
+      gap: 6px;
+      padding: 10px 14px;
+      background: rgba(10, 19, 36, 0.92);
+      border-bottom: 1px solid var(--border-soft);
+      overflow-x: auto;
+      scrollbar-width: none;
+      position: sticky;
+      top: 61px;
+      z-index: 25;
+      backdrop-filter: blur(8px);
+    }
+    .tab-bar::-webkit-scrollbar { display: none; }
+
+    .tab-btn {
+      appearance: none;
+      border: 1px solid var(--border-soft);
+      background: var(--panel-2);
+      color: var(--muted);
+      border-radius: 10px;
+      padding: 9px 13px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.16s ease;
+      flex-shrink: 0;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, #f5c451, #dca220);
+      color: #070e1b;
+      border-color: #f5c451;
+      box-shadow: 0 4px 14px rgba(245, 196, 81, 0.25);
+    }
+
+    /* Main Responsive Grid */
+    .layout {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 14px 14px 28px;
+      display: grid;
+      grid-template-columns: 1fr 390px;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 1fr; padding: 12px; gap: 12px; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+    }
+
+    /* Upload Strip */
+    .upload-strip {
+      border: 1.5px dashed rgba(245, 196, 81, 0.45);
+      background: rgba(245, 196, 81, 0.05);
+      border-radius: 12px;
+      padding: 11px 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      cursor: pointer;
+      margin-bottom: 12px;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+    .upload-strip:hover, .upload-strip.dragover {
+      border-color: var(--gold);
+      background: rgba(245, 196, 81, 0.12);
+    }
+    .upload-text strong { display: block; font-size: 13px; color: var(--text); }
+    .upload-text span { font-size: 11.5px; color: var(--muted); }
+
+    /* Stage */
+    .stage-wrap {
+      background: #040912;
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      min-height: 320px;
+      max-height: 66vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+      padding: 10px;
+      touch-action: none;
+    }
+
+    .canvas-stack {
+      position: relative;
+      display: inline-flex;
+      max-width: 100%;
+      max-height: calc(66vh - 20px);
+    }
+
+    #mainCanvas {
+      max-width: 100%;
+      max-height: calc(66vh - 20px);
+      width: auto;
+      height: auto;
+      border-radius: 8px;
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55);
+      display: block;
+    }
+
+    #maskCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border-radius: 8px;
+      pointer-events: none;
+      display: none;
+    }
+    #maskCanvas.drawing {
+      display: block;
+      pointer-events: auto;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .stage-badge {
+      position: absolute;
+      top: 14px; left: 14px;
+      background: rgba(7, 14, 27, 0.82);
+      border: 1px solid var(--border);
+      color: var(--gold);
+      font-size: 11px; font-weight: 700;
+      padding: 4px 9px; border-radius: 999px;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .meta-bar {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .thumb-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      margin-top: 10px;
+      padding-bottom: 4px;
+    }
+    .thumb-item {
+      width: 58px; height: 58px; border-radius: 8px; overflow: hidden;
+      border: 2px solid transparent; cursor: pointer; flex-shrink: 0;
+      background: #050a14; position: relative;
+    }
+    .thumb-item.active { border-color: var(--gold); }
+    .thumb-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    /* Buttons */
+    .btn {
+      appearance: none;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 13px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease, opacity 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-gold { background: linear-gradient(135deg, #f5c451, #dd9f1d); color: #070e1b; }
+    .btn-mint { background: var(--mint-dim); color: var(--mint); border: 1px solid rgba(72, 226, 180, 0.35); }
+    .btn-danger { background: rgba(255, 107, 107, 0.14); color: var(--danger); border: 1px solid rgba(255, 107, 107, 0.35); }
+    .btn-ghost { background: var(--panel-2); color: var(--text); border: 1px solid var(--border-soft); }
+    .btn-ghost:hover { border-color: var(--gold); }
+    .btn-sm { padding: 7px 10px; font-size: 11.5px; border-radius: 8px; }
+    .btn-full { width: 100%; }
+
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btn-row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+
+    /* Controls */
+    .panel-title {
+      font-size: 14px; font-weight: 800; color: var(--gold);
+      margin-bottom: 4px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .panel-sub { font-size: 11.5px; color: var(--muted); margin-bottom: 12px; }
+
+    .field { margin-bottom: 12px; }
+    .field-label {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11.5px; font-weight: 700; color: #c7d6ea; margin-bottom: 5px;
+    }
+    .field-label span.val { color: var(--gold); font-variant-numeric: tabular-nums; }
+
+    input[type="text"], input[type="password"], textarea, select {
+      width: 100%;
+      background: #081224;
+      border: 1px solid var(--border-soft);
+      color: var(--text);
+      border-radius: 9px;
+      padding: 9px 11px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+    }
+    input[type="text"]:focus, input[type="password"]:focus, textarea:focus, select:focus {
+      border-color: var(--gold);
+    }
+    textarea { resize: vertical; min-height: 76px; }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--gold);
+      cursor: pointer;
+    }
+
+    .pill-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill {
+      appearance: none;
+      background: var(--panel-2);
+      border: 1px solid var(--border-soft);
+      color: var(--muted);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .pill.active {
+      background: var(--gold-dim);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .divider { height: 1px; background: var(--border-soft); margin: 12px 0; }
+
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    /* Caption Validator Badges */
+    .validator-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px;
+    }
+    .v-chip {
+      background: #081224; border: 1px solid var(--border-soft); border-radius: 8px;
+      padding: 6px 8px; text-align: center; font-size: 11px; font-weight: 700;
+    }
+    .v-chip.ok { border-color: rgba(72, 226, 180, 0.45); color: var(--mint); }
+    .v-chip.warn { border-color: rgba(255, 107, 107, 0.55); color: var(--danger); }
+
+    .hook-preview {
+      margin-top: 8px; padding: 8px 10px; border-radius: 8px;
+      background: rgba(245, 196, 81, 0.08); border: 1px solid var(--border);
+      font-size: 11.5px; color: var(--text);
+    }
+    .hook-preview small { display: block; color: var(--gold); font-weight: 700; margin-bottom: 2px; }
+
+    /* Export Dock */
+    .export-box {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 18px; left: 50%; transform: translateX(-50%) translateY(24px);
+      background: #0e1e36; border: 1px solid var(--gold); color: var(--text);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      opacity: 0; pointer-events: none; z-index: 99;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      max-width: 92vw; text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .note-box {
+      background: rgba(72, 226, 180, 0.08);
+      border: 1px solid rgba(72, 226, 180, 0.25);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 11.5px;
+      color: #c9ece1;
+      margin-bottom: 12px;
+    }
+
+    .ai-preview-wrap {
+      margin-top: 10px;
+      display: none;
+      background: #040912;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      text-align: center;
+    }
+    .ai-preview-wrap img { max-width: 100%; border-radius: 8px; display: block; margin: 0 auto 8px; }
+  
+    /* Tab 6: Team Video Stage & Controls */
+    .video-stage-card { display: none; }
+    .video-stage-card.active-stage { display: block; }
+    .image-stage-card.hidden-stage { display: none; }
+
+    .video-canvas-wrap {
+      position: relative;
+      width: 100%;
+      min-height: 360px;
+      max-height: 62vh;
+      background: #040914;
+      border-radius: 12px;
+      border: 1px solid var(--border-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      margin-top: 10px;
+      touch-action: none;
+    }
+    #tvPreviewCanvas {
+      max-width: 100%;
+      max-height: 60vh;
+      display: block;
+      cursor: crosshair;
+      border-radius: 8px;
+    }
+    .tv-empty-hint {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 20px;
+      text-align: center;
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .tv-empty-hint strong { color: var(--gold); font-size: 15px; }
+    .tv-transport {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    .tv-scrubber { flex: 1; min-width: 140px; accent-color: var(--gold); }
+    .tv-time-readout {
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--mint);
+      background: rgba(72, 226, 180, 0.1);
+      border: 1px solid rgba(72, 226, 180, 0.25);
+      padding: 4px 8px;
+      border-radius: 8px;
+    }
+    .tv-progress-wrap {
+      display: none;
+      margin-top: 10px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .tv-progress-wrap.show { display: block; }
+    .tv-progress-bar-bg {
+      width: 100%;
+      height: 8px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .tv-progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--gold), var(--mint));
+      transition: width 0.12s linear;
+    }
+    .tv-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .export-box.hidden-dock { display: none; }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">ACNi</div>
+      <div>
+        <h1>ACNi Pocket Studio V2</h1>
+        <p>6-IN-1 MOBILE IMAGE, VIDEO &amp; BRAND TOOLKIT</p>
+      </div>
+    </div>
+    <span class="status-pill" id="appStatusPill">On-Device Studio</span>
+  </header>
+
+  <nav class="tab-bar" role="tablist" aria-label="Studio Tools">
+    <button class="tab-btn active" data-tab="eraser" role="tab" aria-selected="true">✨ Eraser</button>
+    <button class="tab-btn" data-tab="upscaler" role="tab" aria-selected="false">🔍 Upscaler</button>
+    <button class="tab-btn" data-tab="stamp" role="tab" aria-selected="false">🛡️ Watermark Stamp</button>
+    <button class="tab-btn" data-tab="brand" role="tab" aria-selected="false">📐 IG &amp; Brand</button>
+    <button class="tab-btn" data-tab="ai" role="tab" aria-selected="false">🎨 AI Image</button>
+    <button class="tab-btn" data-tab="teamvideo" role="tab" aria-selected="false">🎬 Team Video</button>
+  </nav>
+
+  <main class="layout">
+    <!-- LEFT: Shared Visual Canvas Stage -->
+    <section class="card image-stage-card" id="imageStageCard">
+      <div class="upload-strip" id="uploadZone">
+        <div class="upload-text">
+          <strong>Tap or Drop Images Here</strong>
+          <span>PNG, JPG, WebP — stays 100% on your device at full resolution</span>
+        </div>
+        <button class="btn btn-gold btn-sm" type="button" id="chooseBtn">Choose Photos</button>
+        <input type="file" id="fileInput" accept="image/*" multiple hidden />
+      </div>
+
+      <div class="stage-wrap" id="stageWrap">
+        <span class="stage-badge" id="stageBadge">Eraser Mode — Brush Over Watermark</span>
+        <div class="canvas-stack" id="canvasStack">
+          <canvas id="mainCanvas"></canvas>
+          <canvas id="maskCanvas"></canvas>
+        </div>
+      </div>
+
+      <div class="meta-bar">
+        <span id="metaDims">Sample Poster • 1080 × 1350 px</span>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-ghost btn-sm" type="button" id="compareBtn">Hold: Before</button>
+          <button class="btn btn-ghost btn-sm" type="button" id="undoCommitBtn">Undo Edit</button>
+          <button class="btn btn-mint btn-sm" type="button" id="commitPipelineBtn">Apply &amp; Keep</button>
+        </div>
+      </div>
+
+      <div class="thumb-strip" id="thumbStrip"></div>
+    </section>
+
+    <!-- LEFT (TAB 6): TEAM VIDEO STAGE -->
+    <section class="card video-stage-card" id="videoStageCard">
+      <div class="upload-zone" id="tvUploadZone">
+        <input type="file" id="tvFileInput" accept="video/mp4,video/quicktime,video/webm,video/*" style="display:none;" />
+        <div class="upload-copy">
+          <strong>Drop or Select Team Video (MP4 / MOV / WebM)</strong>
+          <span>100% local in-browser processing — drag on preview to position Old Contact Mask.</span>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-gold btn-sm" type="button" id="tvChooseBtn">Select Video</button>
+          <button class="btn btn-ghost btn-sm" type="button" id="tvLoadDemoBtn">Load Demo Clip</button>
+        </div>
+      </div>
+
+      <div class="video-canvas-wrap">
+        <span class="stage-badge" id="tvResBadge">Ready • Load Video or Demo</span>
+        <video id="tvSourceVideo" playsinline crossorigin="anonymous" style="display:none;"></video>
+        <canvas id="tvPreviewCanvas"></canvas>
+        <div class="tv-empty-hint" id="tvEmptyHint">
+          <strong>🎬 ACNi Team Video Studio</strong>
+          <span>Upload any layout reel or tap <b>Load Demo Clip</b> to test Trim, Crop, Contact Mask &amp; Agent Bar.</span>
+        </div>
+      </div>
+
+      <div class="tv-transport">
+        <button class="btn btn-mint btn-sm" type="button" id="tvPlayPauseBtn">▶ Play</button>
+        <input type="range" class="tv-scrubber" id="tvScrubber" min="0" max="100" step="0.01" value="0" />
+        <span class="tv-time-readout" id="tvTimeReadout">0.0s / 0.0s</span>
+      </div>
+
+      <div class="tv-progress-wrap" id="tvProgressWrap">
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px;">
+          <span id="tvProgressLabel" style="color:var(--gold); font-weight:600;">Encoding...</span>
+          <span id="tvProgressPct" style="color:var(--mint); font-variant-numeric:tabular-nums;">0%</span>
+        </div>
+        <div class="tv-progress-bar-bg">
+          <div class="tv-progress-bar-fill" id="tvProgressFill"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: Modular Tool Control Panel -->
+    <aside class="card">
+
+      <!-- TAB 1: WATERMARK REMOVER -->
+      <div class="tab-pane active" id="pane-eraser">
+        <div class="panel-title">
+          <span>Magic Watermark Remover</span>
+          <span style="font-size:11px; color:var(--mint);">Offline Inpaint</span>
+        </div>
+        <p class="panel-sub">Paint over any watermark with your finger, or tap a 1-tap corner preset below.</p>
+
+        <div class="field">
+          <div class="field-label"><span>1-Tap AI Corner Presets</span></div>
+          <div class="pill-group">
+            <button class="pill" type="button" id="presetGeminiBR">✨ Gemini/Flow Bottom-Right</button>
+            <button class="pill" type="button" id="presetBL">Bottom-Left</button>
+            <button class="pill" type="button" id="presetTR">Top-Right</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-label"><span>Finger Brush Size</span><span class="val" id="brushSizeVal">38 px</span></div>
+          <input type="range" id="brushSize" min="10" max="110" value="38" />
+        </div>
+
+        <div class="field">
+          <div class="field-label"><span>Blend Smoothness (Passes)</span><span class="val" id="inpaintPassesVal">18 passes</span></div>
+          <input type="range" id="inpaintPasses" min="6" max="36" value="18" />
+        </div>
+
+        <div class="btn-row" style="margin-bottom:8px;">
+          <button class="btn btn-gold" type="button" id="runEraseBtn">✨ Erase Marked Area</button>
+          <button class="btn btn-ghost" type="button" id="clearMaskBtn">Clear Brush</button>
+        </div>
+
+        <div class="note-box">
+          Tip: After erasing, tap <strong>Apply &amp; Keep</strong> below the image to carry the clean photo straight into <strong>Upscaler</strong> or <strong>Watermark Stamp</strong>.
+        </div>
+      </div>
+
+      <!-- TAB 2: HD UPSCALER & ENHANCER -->
+      <div class="tab-pane" id="pane-upscaler">
+        <div class="panel-title">
+          <span>HD Upscaler &amp; Enhancer</span>
+          <span style="font-size:11px; color:var(--gold);" id="upscaleTargetBadge">2× HD</span>
+        </div>
+        <p class="panel-sub">Stepped high-precision upscaling + 3×3 unsharp mask clarity boost.</p>
+
+        <div class="field">
+          <div class="field-label"><span>Upscale Multiplier</span></div>
+          <div class="pill-group" id="scalePills">
+            <button class="pill" type="button" data-scale="1">1× Enhance</button>
+            <button class="pill active" type="button" data-scale="2">2× HD</button>
+            <button class="pill" type="button" data-scale="3">3× Ultra</button>
+            <button class="pill" type="button" data-scale="4">4× 4K</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-label"><span>Quick Look Presets</span></div>
+          <div class="pill-group">
+            <button class="pill" type="button" id="upPresetCinema">Cinema Crisp</button>
+            <button class="pill" type="button" id="upPresetRealty">Real Estate Bright</button>
+            <button class="pill" type="button" id="upPresetReset">Reset</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-label"><span>Sharpness (Unsharp Mask)</span><span class="val" id="sharpVal">45%</span></div>
+          <input type="range" id="sharpSlider" min="0" max="100" value="45" />
+        </div>
+
+        <div class="field">
+          <div class="field-label"><span>Contrast</span><span class="val" id="contrastVal">+8%</span></div>
+          <input type="range" id="contrastSlider" min="-25" max="45" value="8" />
+        </div>
+
+        <div class="field">
+          <div class="field-label"><span>Color Vibrance</span><span class="val" id="satVal">+10%</span></div>
+          <input type="range" id="satSlider" min="-30" max="50" value="10" />
+        </div>
+
+        <div class="field">
+          <div class="field-label"><span>Brightness</span><span class="val" id="brightVal">0%</span></div>
+          <input type="range" id="brightSlider" min="-25" max="30" value="0" />
+        </div>
+      </div>
+
+      <!-- TAB 3: ACNi WATERMARK STAMP (V1 FULL PRESERVED) -->
+      <div class="tab-pane" id="pane-stamp">
+        <div class="panel-title">
+          <span>ACNi Client Preview Stamp</span>
+          <span style="font-size:11px; color:var(--mint);">Anti-Crop</span>
+        </div>
+        <p class="panel-sub">Protect unpaid client previews before sending on WhatsApp.</p>
+
+        <div class="field">
+          <div class="field-label"><span>Watermark Pattern</span></div>
+          <div class="pill-group" id="patternPills">
+            <button class="pill active" type="button" data-pattern="grid">Anti-Crop Grid</button>
+            <button class="pill" type="button" data-pattern="center">Bold Center</button>
+            <button class="pill" type="button" data-pattern="corners">Center + Corners</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-label"><span>Main Brand Text</span></div>
+          <div class="pill-group" style="margin-bottom:6px;">
+            <button class="pill" type="button" data-brand="ACNi Motion Studio">ACNi Motion Studio</button>
+            <button class="pill" type="button" data-brand="ACNi Landmark Realty">ACNi Landmark Realty</button>
+            <button class="pill" type="button" data-brand="ACNi PREVIEW">ACNi Preview</button>
+          </div>
+          <input type="text" id="wmText" value="ACNi Motion Studio" />
+        </div>
+
+        <div class="field">
+          <div class="field-label"><span>Sub-Label</span></div>
+          <input type="text" id="wmSub" value="CLIENT PREVIEW • DO NOT COPY" />
+        </div>
+
+        <div class="field">
+          <div class="field-label"><span>Color Tone</span></div>
+          <div class="pill-group" id="tonePills">
+            <button class="pill active" type="button" data-tone="white">Crisp White</button>
+            <button class="pill" type="button" data-tone="gold">Luxury Gold</button>
+            <button class="pill" type="button" data-tone="dark">Dark Ink</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-label"><span>Opacity</span><span class="val" id="wmOpacityVal">36%</span></div>
+          <input type="range" id="wmOpacity" min="10" max="85" value="36" />
+        </div>
+
+        <div class="field">
+          <div class="field-label"><span>Text Size</span><span class="val" id="wmSizeVal">100%</span></div>
+          <input type="range" id="wmSize" min="55" max="165" value="100" />
+        </div>
+
+        <div class="field">
+          <div class="field-label"><span>Rotation Angle</span><span class="val" id="wmAngleVal">-28°</span></div>
+          <input type="range" id="wmAngle" min="-45" max="45" value="-28" />
+        </div>
+      </div>
+
+      <!-- TAB 4: IG SAFE-ZONE CROPPER, FOOTER & CAPTION CHECKER -->
+      <div class="tab-pane" id="pane-brand">
+        <div class="panel-title">
+          <span>IG Crop, Brand Footer &amp; Caption</span>
+          <span style="font-size:11px; color:var(--gold);">Meta 7/7</span>
+        </div>
+        <p class="panel-sub">Frame for Instagram, verify safe zones, stamp footer, and check caption rules.</p>
+
+        <div class="field">
+          <div class="field-label"><span>Aspect Ratio Crop</span></div>
+          <div class="pill-group" id="cropPills">
+            <button class="pill active" type="button" data-crop="orig">Original</button>
+            <button class="pill" type="button" data-crop="9:16">9:16 Reel</button>
+            <button class="pill" type="button" data-crop="4:5">4:5 IG Feed</button>
+            <button class="pill" type="button" data-crop="1:1">1:1 Square</button>
+            <button class="pill" type="button" data-crop="16:9">16:9 Wide</button>
+          </div>
+        </div>
+
+        <div class="field" style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="pill" type="button" id="safeZoneToggle">📐 Show IG Safe-Zone Guide</button>
+          <button class="pill" type="button" id="footerToggle">🏷️ Stamp ACNi Footer Bar</button>
+        </div>
+
+        <div class="field">
+          <div class="field-label"><span>Footer Contact Line</span></div>
+          <input type="text" id="footerText" value="ACNi Motion Studio  •  86100 80715  •  @acni_realty" />
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="field">
+          <div class="field-label"><span>Instagram Caption Checker (Meta 7/7 Rules)</span></div>
+          <textarea id="igCaption" placeholder="Paste your Tamil/English IG caption here to check 3-word hook, 400-char limit, max 5 hashtags, and zero-link rule..."></textarea>
+          <div class="validator-grid">
+            <div class="v-chip ok" id="vChars">0 / 400 chars</div>
+            <div class="v-chip ok" id="vTags">0 / 5 tags</div>
+            <div class="v-chip ok" id="vLinks">Zero Links ✓</div>
+          </div>
+          <div class="hook-preview" id="hookPreview">
+            <small>Mobile "... more" First-Line Hook Preview</small>
+            <span id="hookPreviewText">Type caption above to preview first 3 words...</span>
+          </div>
+          <button class="btn btn-ghost btn-sm btn-full" type="button" id="copyCaptionBtn" style="margin-top:8px;">📋 Copy Validated Caption</button>
+        </div>
+      </div>
+
+      <!-- TAB 5: AI IMAGE GENERATOR (BRING YOUR OWN FREE GEMINI KEY) -->
+      <div class="tab-pane" id="pane-ai">
+        <div class="panel-title">
+          <span>AI Image Generator &amp; Prompt Studio</span>
+          <span style="font-size:11px; color:var(--mint);">₹0 Free Key</span>
+        </div>
+        <p class="panel-sub">Build studio prompts in 1 tap, or connect your free Google AI Studio key to generate directly here.</p>
+
+        <div class="field">
+          <div class="field-label"><span>Image Idea / Subject</span></div>
+          <textarea id="aiPromptInput" placeholder="Example: Luxury Chennai OMR villa exterior at twilight, warm golden interior lighting, reflections on wet driveway..."></textarea>
+        </div>
+
+        <div class="field">
+          <div class="field-label"><span>Style Preset</span></div>
+          <div class="pill-group" id="aiStylePills">
+            <button class="pill active" type="button" data-style="cinema">3D Cinema 4K</button>
+            <button class="pill" type="button" data-style="realty">Luxury Real Estate</button>
+            <button class="pill" type="button" data-style="poster">Brand Promo Poster</button>
+          </div>
+        </div>
+
+        <div class="btn-row" style="margin-bottom:10px;">
+          <button class="btn btn-ghost btn-sm" type="button" id="enhancePromptBtn">✨ Pro Prompt</button>
+          <button class="btn btn-mint btn-sm" type="button" id="copyPromptBtn">📋 Copy Prompt</button>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="field">
+          <div class="field-label"><span>Google AI Studio Free API Key (Optional)</span></div>
+          <input type="password" id="geminiApiKey" placeholder="Paste free AIza... key (saved only on your phone)" />
+        </div>
+
+        <button class="btn btn-gold btn-full" type="button" id="generateAiImgBtn">🎨 Generate High-Res Image</button>
+
+        <div class="ai-preview-wrap" id="aiPreviewWrap">
+          <img id="aiResultImg" alt="Generated AI Result" />
+          <button class="btn btn-mint btn-sm btn-full" type="button" id="sendAiToEditorBtn">Send to Eraser / Upscaler / Stamp →</button>
+        </div>
+
+        <div class="note-box" style="margin-top:10px;">
+          <strong>Honest Note:</strong> Mobile browsers can't run 8GB AI image models offline. Paste a free key from Google AI Studio to generate right here, or tap <strong>Pro Prompt + Copy</strong> to paste straight into Gemini / Flow.
+        </div>
+      </div>
+
+      <!-- TAB 6: TEAM VIDEO -->
+      <div class="tab-pane" id="pane-teamvideo">
+        <div class="section-title">✂️ 1. Trim &amp; Aspect Crop</div>
+        <div class="tv-grid-2">
+          <div class="field">
+            <div class="field-label"><span>Start (sec)</span><span id="tvTrimStartVal">0.0s</span></div>
+            <input type="range" id="tvTrimStart" min="0" max="10" step="0.1" value="0" />
+          </div>
+          <div class="field">
+            <div class="field-label"><span>End (sec)</span><span id="tvTrimEndVal">0.0s</span></div>
+            <input type="range" id="tvTrimEnd" min="0.5" max="10" step="0.1" value="5" />
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-label"><span>Output Aspect Ratio</span></div>
+          <select id="tvAspect">
+            <option value="9:16" selected>9:16 Vertical Reel / WhatsApp Status (1080×1920)</option>
+            <option value="original">Original Video Aspect</option>
+            <option value="4:5">4:5 Instagram Feed (1080×1350)</option>
+            <option value="1:1">1:1 Square (1080×1080)</option>
+            <option value="16:9">16:9 Landscape YouTube (1920×1080)</option>
+          </select>
+        </div>
+
+        <div class="tv-grid-2">
+          <div class="field">
+            <div class="field-label"><span>Crop Pan X</span><span id="tvPanXVal">50%</span></div>
+            <input type="range" id="tvPanX" min="0" max="100" step="1" value="50" />
+          </div>
+          <div class="field">
+            <div class="field-label"><span>Crop Pan Y</span><span id="tvPanYVal">50%</span></div>
+            <input type="range" id="tvPanY" min="0" max="100" step="1" value="50" />
+          </div>
+        </div>
+
+        <div class="divider"></div>
+        <div class="section-title">🩹 2. Old Contact / Watermark Mask</div>
+        <div class="field" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <label for="tvMaskOn" style="font-size:13px;cursor:pointer;">Enable Old Contact Mask Box</label>
+          <input type="checkbox" id="tvMaskOn" checked style="width:18px;height:18px;accent-color:var(--gold);" />
+        </div>
+        <div class="field">
+          <div class="field-label"><span>Mask Style (or drag box on preview)</span></div>
+          <select id="tvMaskStyle">
+            <option value="emerald" selected>ACNi Dark Emerald Solid Cover</option>
+            <option value="dark">Charcoal Matte Cover</option>
+            <option value="frost">Frosted Blur Cover</option>
+          </select>
+        </div>
+        <div class="tv-grid-2">
+          <div class="field">
+            <div class="field-label"><span>Mask X</span><span id="tvMaskXVal">5%</span></div>
+            <input type="range" id="tvMaskX" min="0" max="90" step="1" value="5" />
+          </div>
+          <div class="field">
+            <div class="field-label"><span>Mask Y</span><span id="tvMaskYVal">82%</span></div>
+            <input type="range" id="tvMaskY" min="0" max="92" step="1" value="82" />
+          </div>
+          <div class="field">
+            <div class="field-label"><span>Mask Width</span><span id="tvMaskWVal">90%</span></div>
+            <input type="range" id="tvMaskW" min="10" max="100" step="1" value="90" />
+          </div>
+          <div class="field">
+            <div class="field-label"><span>Mask Height</span><span id="tvMaskHVal">10%</span></div>
+            <input type="range" id="tvMaskH" min="4" max="35" step="1" value="10" />
+          </div>
+        </div>
+
+        <div class="divider"></div>
+        <div class="section-title">🏷️ 3. Team Member Name &amp; WhatsApp Bar</div>
+        <div class="field" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <label for="tvOverlayOn" style="font-size:13px;cursor:pointer;">Show ACNi Team Contact Bar</label>
+          <input type="checkbox" id="tvOverlayOn" checked style="width:18px;height:18px;accent-color:var(--gold);" />
+        </div>
+        <div class="field">
+          <div class="field-label"><span>Team Member / Brand Name</span></div>
+          <input type="text" id="tvAgentName" value="Ivarajan A • ACNi Landmark Realty" placeholder="Agent Name • ACNi" />
+        </div>
+        <div class="field">
+          <div class="field-label"><span>WhatsApp / Call Number</span></div>
+          <input type="text" id="tvAgentPhone" value="+91 86100 80715" placeholder="+91 86100 80715" />
+        </div>
+        <div class="field">
+          <div class="field-label"><span>Subtitle / Location Tag</span></div>
+          <input type="text" id="tvAgentTag" value="Chennai Verified Plots • Site Visit on WhatsApp" placeholder="OMR • ECR • Verified Plots" />
+        </div>
+        <div class="tv-grid-2">
+          <div class="field">
+            <div class="field-label"><span>Bar Position</span></div>
+            <select id="tvOverlayPos">
+              <option value="bottom" selected>Bottom Safe Zone</option>
+              <option value="top">Top Safe Zone</option>
+            </select>
+          </div>
+          <div class="field">
+            <div class="field-label"><span>Export Quality</span></div>
+            <select id="tvQuality">
+              <option value="14000000" selected>Broadcast Master (14 Mbps)</option>
+              <option value="8000000">WhatsApp Crisp (8 Mbps)</option>
+              <option value="4500000">Fast Share (4.5 Mbps)</option>
+            </select>
+          </div>
+        </div>
+        <div class="field" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <label for="tvKeepAudio" style="font-size:13px;cursor:pointer;">Include Original Audio (Live Export)</label>
+          <input type="checkbox" id="tvKeepAudio" checked style="width:18px;height:18px;accent-color:var(--gold);" />
+        </div>
+
+        <div class="divider"></div>
+        <div class="btn-row" style="margin-bottom:8px;">
+          <button class="btn btn-gold" type="button" id="tvExportMp4Btn">⬇️ Export MP4 (WebCodecs)</button>
+          <button class="btn btn-mint" type="button" id="tvExportAudioBtn">⚡ Export w/ Audio</button>
+        </div>
+        <div class="note-box">
+          <strong>Zero-Compression Engine:</strong> <b>Export MP4 (WebCodecs)</b> renders frame-exact H.264 MP4 via <code>mp4-muxer</code> at full 1080p right on your device. Use <b>Export w/ Audio</b> for 1-pass real-time audio + video capture.
+        </div>
+      </div>
+
+      <!-- SHARED EXPORT DOCK -->
+      <div class="export-box" id="imageExportDock">
+        <div class="btn-row">
+          <button class="btn btn-gold" type="button" id="downloadPngBtn">⬇️ Export Full PNG</button>
+          <button class="btn btn-mint" type="button" id="downloadJpgBtn">📱 WhatsApp JPG</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <div class="toast" id="toast">Saved!</div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ---------- State ----------
+      const state = {
+        activeTab: 'eraser',
+        images: [],
+        activeIdx: 0,
+        undoStack: [], // stores ImageData/HTMLCanvasElement snapshots of working image
+        comparing: false,
+        // Eraser
+        brushSize: 38,
+        inpaintPasses: 18,
+        isDrawing: false,
+        hasMask: false,
+        // Upscaler
+        scale: 2,
+        sharp: 45,
+        contrast: 8,
+        sat: 10,
+        bright: 0,
+        // Stamp
+        pattern: 'grid',
+        wmText: 'ACNi Motion Studio',
+        wmSub: 'CLIENT PREVIEW • DO NOT COPY',
+        tone: 'white',
+        wmOpacity: 36,
+        wmSize: 100,
+        wmAngle: -28,
+        // IG & Brand
+        crop: 'orig',
+        showSafeZone: false,
+        showFooter: false,
+        footerText: 'ACNi Motion Studio  •  86100 80715  •  @acni_realty',
+        // AI
+        aiStyle: 'cinema'
+      };
+
+      // ---------- DOM Refs ----------
+      const mainCanvas = document.getElementById('mainCanvas');
+      const mCtx = mainCanvas.getContext('2d', { willReadFrequently: true });
+      const maskCanvas = document.getElementById('maskCanvas');
+      const kCtx = maskCanvas.getContext('2d', { willReadFrequently: true });
+      const stageBadge = document.getElementById('stageBadge');
+      const metaDims = document.getElementById('metaDims');
+      const thumbStrip = document.getElementById('thumbStrip');
+      const toastEl = document.getElementById('toast');
+      const fileInput = document.getElementById('fileInput');
+      const uploadZone = document.getElementById('uploadZone');
+
+      // Working offscreen canvas holding current committed source image
+      const workCanvas = document.createElement('canvas');
+      const wCtx = workCanvas.getContext('2d', { willReadFrequently: true });
+
+      // Original unmodified source for Before/After comparison
+      const origCanvas = document.createElement('canvas');
+      const oCtx = origCanvas.getContext('2d', { willReadFrequently: true });
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+      }
+
+      // ---------- Sample Poster Generator (Opens Rich, Never Blank) ----------
+      function buildSamplePoster() {
+        const c = document.createElement('canvas');
+        c.width = 1080;
+        c.height = 1350;
+        const ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, 1080, 1350);
+        g.addColorStop(0, '#09162b');
+        g.addColorStop(0.55, '#12294a');
+        g.addColorStop(1, '#050b16');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 1080, 1350);
+
+        // Glowing gold orb
+        const rad = ctx.createRadialGradient(540, 470, 30, 540, 470, 380);
+        rad.addColorStop(0, 'rgba(245,196,81,0.34)');
+        rad.addColorStop(1, 'rgba(245,196,81,0)');
+        ctx.fillStyle = rad;
+        ctx.fillRect(0, 0, 1080, 1350);
+
+        // Luxury frame
+        ctx.strokeStyle = 'rgba(245,196,81,0.45)';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(56, 56, 968, 1238);
+
+        ctx.fillStyle = '#f5c451';
+        ctx.font = '800 34px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('ACNi MOTION STUDIO', 540, 210);
+
+        ctx.fillStyle = '#f3f6fb';
+        ctx.font = '900 84px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillText('SAMPLE', 540, 520);
+        ctx.fillText('POSTER', 540, 620);
+
+        ctx.fillStyle = '#9ab0cc';
+        ctx.font = '600 32px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillText('Try 1-Tap Gemini Corner Erase below →', 540, 740);
+
+        // Draw a realistic fake corner sparkle watermark so user can test Eraser immediately!
+        ctx.save();
+        ctx.translate(970, 1235);
+        ctx.fillStyle = 'rgba(255,255,255,0.72)';
+        ctx.beginPath();
+        ctx.moveTo(0, -34);
+        ctx.quadraticCurveTo(6, -6, 34, 0);
+        ctx.quadraticCurveTo(6, 6, 0, 34);
+        ctx.quadraticCurveTo(-6, 6, -34, 0);
+        ctx.quadraticCurveTo(-6, -6, 0, -34);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        return c;
+      }
+
+      function loadCanvasAsActive(canvasObj, name) {
+        workCanvas.width = canvasObj.width;
+        workCanvas.height = canvasObj.height;
+        wCtx.clearRect(0, 0, workCanvas.width, workCanvas.height);
+        wCtx.drawImage(canvasObj, 0, 0);
+
+        origCanvas.width = canvasObj.width;
+        origCanvas.height = canvasObj.height;
+        oCtx.clearRect(0, 0, origCanvas.width, origCanvas.height);
+        oCtx.drawImage(canvasObj, 0, 0);
+
+        state.undoStack = [];
+        clearMask();
+        renderStage();
+        metaDims.textContent = `${name} • ${workCanvas.width} × ${workCanvas.height} px`;
+      }
+
+      function pushUndoSnapshot() {
+        const snap = document.createElement('canvas');
+        snap.width = workCanvas.width;
+        snap.height = workCanvas.height;
+        snap.getContext('2d').drawImage(workCanvas, 0, 0);
+        state.undoStack.push(snap);
+        if (state.undoStack.length > 10) state.undoStack.shift();
+      }
+
+      function initSample() {
+        const sample = buildSamplePoster();
+        state.images = [{ name: 'Sample_Poster.png', canvas: sample }];
+        state.activeIdx = 0;
+        loadCanvasAsActive(sample, 'Sample_Poster.png');
+        renderThumbs();
+      }
+
+      function renderThumbs() {
+        thumbStrip.innerHTML = '';
+        state.images.forEach((item, idx) => {
+          const div = document.createElement('div');
+          div.className = 'thumb-item' + (idx === state.activeIdx ? ' active' : '');
+          const img = document.createElement('img');
+          img.src = item.canvas.toDataURL('image/jpeg', 0.6);
+          img.alt = item.name;
+          div.appendChild(img);
+          div.addEventListener('click', () => {
+            state.activeIdx = idx;
+            loadCanvasAsActive(item.canvas, item.name);
+            renderThumbs();
+          });
+          thumbStrip.appendChild(div);
+        });
+      }
+
+      // ---------- File Upload ----------
+      function handleFiles(fileList) {
+        const files = Array.from(fileList || []).filter(f => f.type.startsWith('image/'));
+        if (!files.length) return;
+        let loaded = 0;
+        const newItems = [];
+        files.forEach(file => {
+          const reader = new FileReader();
+          reader.onload = ev => {
+            const img = new Image();
+            img.onload = () => {
+              const c = document.createElement('canvas');
+              c.width = img.naturalWidth;
+              c.height = img.naturalHeight;
+              c.getContext('2d').drawImage(img, 0, 0);
+              newItems.push({ name: file.name, canvas: c });
+              loaded++;
+              if (loaded === files.length) {
+                state.images = newItems;
+                state.activeIdx = 0;
+                loadCanvasAsActive(newItems[0].canvas, newItems[0].name);
+                renderThumbs();
+                showToast(`Loaded ${files.length} photo${files.length > 1 ? 's' : ''} at full resolution`);
+              }
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      document.getElementById('chooseBtn').addEventListener('click', e => {
+        e.stopPropagation();
+        fileInput.click();
+      });
+      uploadZone.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', e => handleFiles(e.target.files));
+      uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+      uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+      uploadZone.addEventListener('drop', e => {
+        e.preventDefault();
+        uploadZone.classList.remove('dragover');
+        handleFiles(e.dataTransfer.files);
+      });
+
+      // ---------- Crop Helper ----------
+      function getCropRect(srcW, srcH, ratioKey) {
+        if (ratioKey === 'orig') return { sx: 0, sy: 0, sw: srcW, sh: srcH };
+        const map = { '9:16': 9 / 16, '4:5': 4 / 5, '1:1': 1, '16:9': 16 / 9 };
+        const target = map[ratioKey] || (srcW / srcH);
+        const cur = srcW / srcH;
+        let sw = srcW, sh = srcH, sx = 0, sy = 0;
+        if (cur > target) {
+          sw = Math.round(srcH * target);
+          sx = Math.round((srcW - sw) / 2);
+        } else {
+          sh = Math.round(srcW / target);
+          sy = Math.round((srcH - sh) / 2);
+        }
+        return { sx, sy, sw, sh };
+      }
+
+      // ---------- Sharpen Convolution (Unsharp Mask) ----------
+      function applySharpen(ctx, w, h, amountPct) {
+        if (amountPct <= 0) return;
+        const amt = (amountPct / 100) * 1.15;
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const d = imgData.data;
+        const src = new Uint8ClampedArray(d);
+        const stride = w * 4;
+        for (let y = 1; y < h - 1; y++) {
+          let row = y * stride;
+          for (let x = 1; x < w - 1; x++) {
+            const i = row + x * 4;
+            for (let c = 0; c < 3; c++) {
+              const center = src[i + c];
+              const blur = (
+                src[i - stride + c] + src[i + stride + c] +
+                src[i - 4 + c] + src[i + 4 + c]
+              ) * 0.25;
+              const val = center + amt * (center - blur);
+              d[i + c] = val < 0 ? 0 : (val > 255 ? 255 : val);
+            }
+          }
+        }
+        ctx.putImageData(imgData, 0, 0);
+      }
+
+      // ---------- Watermark Stamp Drawing ----------
+      function drawWatermarkOverlay(ctx, w, h) {
+        const text = (state.wmText || 'ACNi Motion Studio').trim();
+        const sub = (state.wmSub || '').trim();
+        const alpha = state.wmOpacity / 100;
+        const sizeScale = state.wmSize / 100;
+        const angleRad = (state.wmAngle * Math.PI) / 180;
+
+        let fill = `rgba(255,255,255,${alpha})`;
+        let stroke = `rgba(0,0,0,${alpha * 0.42})`;
+        if (state.tone === 'gold') {
+          fill = `rgba(245,196,81,${alpha})`;
+          stroke = `rgba(8,16,30,${alpha * 0.55})`;
+        } else if (state.tone === 'dark') {
+          fill = `rgba(12,18,32,${alpha})`;
+          stroke = `rgba(255,255,255,${alpha * 0.35})`;
+        }
+
+        const baseFont = Math.max(20, Math.round(Math.min(w, h) * 0.055 * sizeScale));
+        const subFont = Math.max(12, Math.round(baseFont * 0.38));
+
+        function drawStampUnit(cx, cy, mult) {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(angleRad);
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.font = `900 ${Math.round(baseFont * mult)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+          ctx.lineWidth = Math.max(2, Math.round(baseFont * mult * 0.06));
+          ctx.strokeStyle = stroke;
+          ctx.fillStyle = fill;
+          ctx.strokeText(text, 0, 0);
+          ctx.fillText(text, 0, 0);
+          if (sub) {
+            ctx.font = `700 ${Math.round(subFont * mult)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+            ctx.fillText(sub, 0, Math.round(baseFont * mult * 0.72));
+          }
+          ctx.restore();
+        }
+
+        if (state.pattern === 'center') {
+          drawStampUnit(w * 0.5, h * 0.5, 1.35);
+        } else if (state.pattern === 'corners') {
+          drawStampUnit(w * 0.5, h * 0.5, 1.15);
+          drawStampUnit(w * 0.22, h * 0.2, 0.65);
+          drawStampUnit(w * 0.78, h * 0.2, 0.65);
+          drawStampUnit(w * 0.22, h * 0.8, 0.65);
+          drawStampUnit(w * 0.78, h * 0.8, 0.65);
+        } else {
+          // Anti-Crop Grid
+          const stepX = Math.max(160, Math.round(w * 0.42));
+          const stepY = Math.max(140, Math.round(h * 0.28));
+          for (let y = -stepY * 0.3; y <= h + stepY * 0.5; y += stepY) {
+            const rowOffset = (Math.round(y / stepY) % 2) * (stepX * 0.5);
+            for (let x = -stepX * 0.3; x <= w + stepX * 0.5; x += stepX) {
+              drawStampUnit(x + rowOffset, y, 0.82);
+            }
+          }
+        }
+      }
+
+      // ---------- ACNi Brand Footer + IG Safe Zone ----------
+      function drawBrandFooter(ctx, w, h) {
+        const barH = Math.max(46, Math.round(h * 0.055));
+        const padY = Math.round(h * 0.03);
+        const yTop = h - barH - padY;
+        ctx.save();
+        ctx.fillStyle = 'rgba(7, 14, 27, 0.86)';
+        ctx.fillRect(0, yTop, w, barH);
+        ctx.fillStyle = '#f5c451';
+        ctx.fillRect(0, yTop, w, Math.max(2, Math.round(barH * 0.06)));
+        ctx.font = `800 ${Math.round(barH * 0.42)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(state.footerText, w / 2, yTop + barH / 2 + 1);
+        ctx.restore();
+      }
+
+      function drawSafeZoneOverlay(ctx, w, h) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(255, 107, 107, 0.22)';
+        const topH = Math.round(h * 0.11);
+        const botH = Math.round(h * 0.19);
+        const rightW = Math.round(w * 0.14);
+        ctx.fillRect(0, 0, w, topH);
+        ctx.fillRect(0, h - botH, w, botH);
+        ctx.fillRect(w - rightW, topH, rightW, h - topH - botH);
+
+        ctx.strokeStyle = '#48e2b4';
+        ctx.lineWidth = Math.max(2, Math.round(w * 0.003));
+        ctx.setLineDash([12, 8]);
+        ctx.strokeRect(10, topH, w - rightW - 10, h - topH - botH);
+
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#48e2b4';
+        ctx.font = `800 ${Math.max(14, Math.round(w * 0.024))}px sans-serif`;
+        ctx.fillText('IG SAFE ZONE (Keep Logo & Text Inside)', 22, topH + Math.max(24, Math.round(w * 0.036)));
+        ctx.restore();
+      }
+
+      // ---------- Master Render Pipeline ----------
+      function buildOutputCanvas(forExport) {
+        const src = state.comparing ? origCanvas : workCanvas;
+        const crop = state.activeTab === 'brand' ? getCropRect(src.width, src.height, state.crop) : { sx: 0, sy: 0, sw: src.width, sh: src.height };
+
+        // Apply Upscaler scale only on upscaler tab OR export when upscaler is active
+        let scaleMult = 1;
+        if (state.activeTab === 'upscaler') {
+          scaleMult = forExport ? state.scale : Math.min(state.scale, 2); // keep live preview fast, full 4x on export!
+        }
+
+        const outW = Math.min(4320, Math.round(crop.sw * scaleMult));
+        const outH = Math.min(4320, Math.round(crop.sh * scaleMult));
+
+        const out = document.createElement('canvas');
+        out.width = outW;
+        out.height = outH;
+        const ctx = out.getContext('2d', { willReadFrequently: true });
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+
+        // Color adjustments when on Upscaler tab (and not comparing before)
+        if (!state.comparing && state.activeTab === 'upscaler') {
+          const b = 100 + state.bright;
+          const c = 100 + state.contrast;
+          const s = 100 + state.sat;
+          ctx.filter = `brightness(${b}%) contrast(${c}%) saturate(${s}%)`;
+        }
+        ctx.drawImage(src, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, outW, outH);
+        ctx.filter = 'none';
+
+        if (!state.comparing && state.activeTab === 'upscaler' && state.sharp > 0) {
+          applySharpen(ctx, outW, outH, state.sharp);
+        }
+
+        if (!state.comparing && state.activeTab === 'stamp') {
+          drawWatermarkOverlay(ctx, outW, outH);
+        }
+
+        if (!state.comparing && state.activeTab === 'brand') {
+          if (state.showFooter) drawBrandFooter(ctx, outW, outH);
+          if (!forExport && state.showSafeZone) drawSafeZoneOverlay(ctx, outW, outH);
+        }
+
+        return out;
+      }
+
+      function renderStage() {
+        const rendered = buildOutputCanvas(false);
+        mainCanvas.width = rendered.width;
+        mainCanvas.height = rendered.height;
+        mCtx.clearRect(0, 0, mainCanvas.width, mainCanvas.height);
+        mCtx.drawImage(rendered, 0, 0);
+
+        // Sync maskCanvas resolution to workCanvas when in Eraser mode
+        if (state.activeTab === 'eraser') {
+          if (maskCanvas.width !== workCanvas.width || maskCanvas.height !== workCanvas.height) {
+            maskCanvas.width = workCanvas.width;
+            maskCanvas.height = workCanvas.height;
+            kCtx.clearRect(0, 0, maskCanvas.width, maskCanvas.height);
+            state.hasMask = false;
+          }
+          maskCanvas.classList.add('drawing');
+        } else {
+          maskCanvas.classList.remove('drawing');
+        }
+
+        const activeName = (state.images[state.activeIdx] && state.images[state.activeIdx].name) || 'Image';
+        if (state.activeTab === 'upscaler') {
+          const expW = Math.min(4320, Math.round(workCanvas.width * state.scale));
+          const expH = Math.min(4320, Math.round(workCanvas.height * state.scale));
+          metaDims.textContent = `${activeName} • ${workCanvas.width}×${workCanvas.height} → Export ${expW}×${expH} px`;
+        } else {
+          metaDims.textContent = `${activeName} • ${mainCanvas.width} × ${mainCanvas.height} px`;
+        }
+      }
+
+      // ---------- Eraser Drawing & Radial Diffusion Inpainting ----------
+      function clearMask() {
+        kCtx.clearRect(0, 0, maskCanvas.width, maskCanvas.height);
+        state.hasMask = false;
+      }
+
+      function getPointerPos(ev) {
+        const rect = maskCanvas.getBoundingClientRect();
+        const clientX = ev.touches ? ev.touches[0].clientX : ev.clientX;
+        const clientY = ev.touches ? ev.touches[0].clientY : ev.clientY;
+        return {
+          x: ((clientX - rect.left) / rect.width) * maskCanvas.width,
+          y: ((clientY - rect.top) / rect.height) * maskCanvas.height
+        };
+      }
+
+      function paintDot(x, y) {
+        const scaleRatio = maskCanvas.width / Math.max(1, maskCanvas.getBoundingClientRect().width);
+        const r = Math.max(6, (state.brushSize * scaleRatio) / 2);
+        kCtx.fillStyle = 'rgba(255, 85, 85, 0.72)';
+        kCtx.beginPath();
+        kCtx.arc(x, y, r, 0, Math.PI * 2);
+        kCtx.fill();
+        state.hasMask = true;
+      }
+
+      maskCanvas.addEventListener('pointerdown', ev => {
+        if (state.activeTab !== 'eraser') return;
+        ev.preventDefault();
+        state.isDrawing = true;
+        const p = getPointerPos(ev);
+        paintDot(p.x, p.y);
+      });
+      maskCanvas.addEventListener('pointermove', ev => {
+        if (!state.isDrawing || state.activeTab !== 'eraser') return;
+        ev.preventDefault();
+        const p = getPointerPos(ev);
+        paintDot(p.x, p.y);
+      });
+      window.addEventListener('pointerup', () => { state.isDrawing = false; });
+
+      function markCornerPreset(corner) {
+        clearMask();
+        const w = maskCanvas.width;
+        const h = maskCanvas.height;
+        const minSide = Math.min(w, h);
+        const r = Math.round(minSide * 0.055);
+        let cx = w - Math.round(w * 0.10);
+        let cy = h - Math.round(h * 0.09);
+        if (corner === 'bl') { cx = Math.round(w * 0.10); cy = h - Math.round(h * 0.09); }
+        if (corner === 'tr') { cx = w - Math.round(w * 0.10); cy = Math.round(h * 0.09); }
+        kCtx.fillStyle = 'rgba(255, 85, 85, 0.75)';
+        kCtx.beginPath();
+        kCtx.arc(cx, cy, r, 0, Math.PI * 2);
+        kCtx.fill();
+        state.hasMask = true;
+        showToast('Corner watermark marked — tap Erase Marked Area');
+      }
+
+      function runInpaintErase() {
+        if (!state.hasMask) {
+          showToast('Paint over the watermark or tap a corner preset first');
+          return;
+        }
+        pushUndoSnapshot();
+        const w = workCanvas.width;
+        const h = workCanvas.height;
+        const maskData = kCtx.getImageData(0, 0, w, h).data;
+        const imgData = wCtx.getImageData(0, 0, w, h);
+        const px = imgData.data;
+
+        // Find bounding box of masked pixels for ultra-fast mobile execution
+        let minX = w, minY = h, maxX = 0, maxY = 0;
+        const isMasked = new Uint8Array(w * h);
+        let count = 0;
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const idx = y * w + x;
+            if (maskData[idx * 4 + 3] > 20) {
+              isMasked[idx] = 1;
+              count++;
+              if (x < minX) minX = x;
+              if (x > maxX) maxX = x;
+              if (y < minY) minY = y;
+              if (y > maxY) maxY = y;
+            }
+          }
+        }
+        if (count === 0) return;
+
+        // Expand ROI by 4px for boundary sampling
+        minX = Math.max(1, minX - 4);
+        minY = Math.max(1, minY - 4);
+        maxX = Math.min(w - 2, maxX + 4);
+        maxY = Math.min(h - 2, maxY + 4);
+
+        // Initialize masked pixels via inward onion-peel boundary fill, then multi-pass diffusion
+        const filled = new Uint8Array(w * h);
+        for (let i = 0; i < w * h; i++) filled[i] = isMasked[i] ? 0 : 1;
+
+        let remaining = count;
+        let peelGuard = 0;
+        while (remaining > 0 && peelGuard < 260) {
+          peelGuard++;
+          const newlyFilled = [];
+          for (let y = minY; y <= maxY; y++) {
+            for (let x = minX; x <= maxX; x++) {
+              const idx = y * w + x;
+              if (filled[idx]) continue;
+              let sr = 0, sg = 0, sb = 0, n = 0;
+              const nbrs = [idx - 1, idx + 1, idx - w, idx + w, idx - w - 1, idx - w + 1, idx + w - 1, idx + w + 1];
+              for (let k = 0; k < 8; k++) {
+                const ni = nbrs[k];
+                if (filled[ni]) {
+                  sr += px[ni * 4];
+                  sg += px[ni * 4 + 1];
+                  sb += px[ni * 4 + 2];
+                  n++;
+                }
+              }
+              if (n > 0) {
+                newlyFilled.push([idx, sr / n, sg / n, sb / n]);
+              }
+            }
+          }
+          if (!newlyFilled.length) break;
+          for (let j = 0; j < newlyFilled.length; j++) {
+            const [idx, r, g, b] = newlyFilled[j];
+            px[idx * 4] = r;
+            px[idx * 4 + 1] = g;
+            px[idx * 4 + 2] = b;
+            filled[idx] = 1;
+            remaining--;
+          }
+        }
+
+        // Smooth diffusion passes strictly inside masked pixels
+        const passes = state.inpaintPasses;
+        const buf = new Uint8ClampedArray(px.length);
+        for (let p = 0; p < passes; p++) {
+          buf.set(px);
+          for (let y = minY; y <= maxY; y++) {
+            for (let x = minX; x <= maxX; x++) {
+              const idx = y * w + x;
+              if (!isMasked[idx]) continue;
+              const i = idx * 4;
+              for (let c = 0; c < 3; c++) {
+                px[i + c] = (
+                  buf[i - 4 + c] + buf[i + 4 + c] +
+                  buf[i - w * 4 + c] + buf[i + w * 4 + c] +
+                  buf[i + c] * 2
+                ) / 6;
+              }
+            }
+          }
+        }
+
+        wCtx.putImageData(imgData, 0, 0);
+        clearMask();
+        renderStage();
+        showToast('Watermark cleanly erased!');
+      }
+
+      // ---------- Tab Switching ----------
+      const badgeMap = {
+        eraser: 'Eraser Mode — Brush Over Watermark',
+        upscaler: 'Upscaler Preview — Live Clarity & Color',
+        stamp: 'Watermark Stamp — Client Preview Protector',
+        brand: 'IG Crop, Safe Zone & Brand Footer',
+        ai: 'AI Prompt & Image Studio',
+        teamvideo: 'Team Video — Trim, Crop, Mask & Brand Overlay'
+      };
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.dataset.tab;
+          document.querySelectorAll('.tab-btn').forEach(b => {
+            b.classList.toggle('active', b === btn);
+            b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
+          });
+          document.querySelectorAll('.tab-pane').forEach(p => {
+            p.classList.toggle('active', p.id === 'pane-' + state.activeTab);
+          });
+          stageBadge.textContent = badgeMap[state.activeTab] || '';
+          const isTv = state.activeTab === 'teamvideo';
+          const imgStage = document.getElementById('imageStageCard');
+          const vidStage = document.getElementById('videoStageCard');
+          const imgDock = document.getElementById('imageExportDock');
+          if (imgStage) imgStage.classList.toggle('hidden-stage', isTv);
+          if (vidStage) vidStage.classList.toggle('active-stage', isTv);
+          if (imgDock) imgDock.classList.toggle('hidden-dock', isTv);
+          if (isTv && typeof window.__tvRenderFrame === 'function') {
+            window.__tvRenderFrame();
+          } else {
+            renderStage();
+          }
+        });
+      });
+
+      // ---------- Controls Wiring ----------
+      // Eraser
+      document.getElementById('brushSize').addEventListener('input', e => {
+        state.brushSize = Number(e.target.value);
+        document.getElementById('brushSizeVal').textContent = state.brushSize + ' px';
+      });
+      document.getElementById('inpaintPasses').addEventListener('input', e => {
+        state.inpaintPasses = Number(e.target.value);
+        document.getElementById('inpaintPassesVal').textContent = state.inpaintPasses + ' passes';
+      });
+      document.getElementById('presetGeminiBR').addEventListener('click', () => markCornerPreset('br'));
+      document.getElementById('presetBL').addEventListener('click', () => markCornerPreset('bl'));
+      document.getElementById('presetTR').addEventListener('click', () => markCornerPreset('tr'));
+      document.getElementById('runEraseBtn').addEventListener('click', runInpaintErase);
+      document.getElementById('clearMaskBtn').addEventListener('click', () => { clearMask(); showToast('Brush mask cleared'); });
+
+      // Upscaler
+      document.querySelectorAll('#scalePills .pill').forEach(p => {
+        p.addEventListener('click', () => {
+          state.scale = Number(p.dataset.scale);
+          document.querySelectorAll('#scalePills .pill').forEach(x => x.classList.toggle('active', x === p));
+          document.getElementById('upscaleTargetBadge').textContent = p.textContent;
+          renderStage();
+        });
+      });
+      function syncUpscaleSliders() {
+        document.getElementById('sharpSlider').value = state.sharp;
+        document.getElementById('sharpVal').textContent = state.sharp + '%';
+        document.getElementById('contrastSlider').value = state.contrast;
+        document.getElementById('contrastVal').textContent = (state.contrast >= 0 ? '+' : '') + state.contrast + '%';
+        document.getElementById('satSlider').value = state.sat;
+        document.getElementById('satVal').textContent = (state.sat >= 0 ? '+' : '') + state.sat + '%';
+        document.getElementById('brightSlider').value = state.bright;
+        document.getElementById('brightVal').textContent = (state.bright >= 0 ? '+' : '') + state.bright + '%';
+        renderStage();
+      }
+      document.getElementById('sharpSlider').addEventListener('input', e => { state.sharp = Number(e.target.value); syncUpscaleSliders(); });
+      document.getElementById('contrastSlider').addEventListener('input', e => { state.contrast = Number(e.target.value); syncUpscaleSliders(); });
+      document.getElementById('satSlider').addEventListener('input', e => { state.sat = Number(e.target.value); syncUpscaleSliders(); });
+      document.getElementById('brightSlider').addEventListener('input', e => { state.bright = Number(e.target.value); syncUpscaleSliders(); });
+      document.getElementById('upPresetCinema').addEventListener('click', () => { state.sharp = 60; state.contrast = 14; state.sat = 12; state.bright = -2; syncUpscaleSliders(); });
+      document.getElementById('upPresetRealty').addEventListener('click', () => { state.sharp = 48; state.contrast = 10; state.sat = 16; state.bright = 8; syncUpscaleSliders(); });
+      document.getElementById('upPresetReset').addEventListener('click', () => { state.sharp = 0; state.contrast = 0; state.sat = 0; state.bright = 0; syncUpscaleSliders(); });
+
+      // Watermark Stamp
+      document.querySelectorAll('#patternPills .pill').forEach(p => {
+        p.addEventListener('click', () => {
+          state.pattern = p.dataset.pattern;
+          document.querySelectorAll('#patternPills .pill').forEach(x => x.classList.toggle('active', x === p));
+          renderStage();
+        });
+      });
+      document.querySelectorAll('[data-brand]').forEach(p => {
+        p.addEventListener('click', () => {
+          state.wmText = p.dataset.brand;
+          document.getElementById('wmText').value = state.wmText;
+          renderStage();
+        });
+      });
+      document.getElementById('wmText').addEventListener('input', e => { state.wmText = e.target.value; renderStage(); });
+      document.getElementById('wmSub').addEventListener('input', e => { state.wmSub = e.target.value; renderStage(); });
+      document.querySelectorAll('#tonePills .pill').forEach(p => {
+        p.addEventListener('click', () => {
+          state.tone = p.dataset.tone;
+          document.querySelectorAll('#tonePills .pill').forEach(x => x.classList.toggle('active', x === p));
+          renderStage();
+        });
+      });
+      document.getElementById('wmOpacity').addEventListener('input', e => {
+        state.wmOpacity = Number(e.target.value);
+        document.getElementById('wmOpacityVal').textContent = state.wmOpacity + '%';
+        renderStage();
+      });
+      document.getElementById('wmSize').addEventListener('input', e => {
+        state.wmSize = Number(e.target.value);
+        document.getElementById('wmSizeVal').textContent = state.wmSize + '%';
+        renderStage();
+      });
+      document.getElementById('wmAngle').addEventListener('input', e => {
+        state.wmAngle = Number(e.target.value);
+        document.getElementById('wmAngleVal').textContent = state.wmAngle + '°';
+        renderStage();
+      });
+
+      // IG & Brand
+      document.querySelectorAll('#cropPills .pill').forEach(p => {
+        p.addEventListener('click', () => {
+          state.crop = p.dataset.crop;
+          document.querySelectorAll('#cropPills .pill').forEach(x => x.classList.toggle('active', x === p));
+          renderStage();
+        });
+      });
+      document.getElementById('safeZoneToggle').addEventListener('click', e => {
+        state.showSafeZone = !state.showSafeZone;
+        e.currentTarget.classList.toggle('active', state.showSafeZone);
+        renderStage();
+      });
+      document.getElementById('footerToggle').addEventListener('click', e => {
+        state.showFooter = !state.showFooter;
+        e.currentTarget.classList.toggle('active', state.showFooter);
+        renderStage();
+      });
+      document.getElementById('footerText').addEventListener('input', e => {
+        state.footerText = e.target.value;
+        renderStage();
+      });
+
+      // IG Caption Validator
+      const igCaption = document.getElementById('igCaption');
+      function updateCaptionValidator() {
+        const txt = igCaption.value;
+        const len = txt.length;
+        const tags = (txt.match(/#[\p{L}\p{N}_]+/gu) || []).length;
+        const hasLink = /(https?:\/\/|www\.|\.com|\.in|\.io)/i.test(txt);
+
+        const vChars = document.getElementById('vChars');
+        vChars.textContent = `${len} / 400 chars`;
+        vChars.className = 'v-chip ' + (len <= 400 ? 'ok' : 'warn');
+
+        const vTags = document.getElementById('vTags');
+        vTags.textContent = `${tags} / 5 tags`;
+        vTags.className = 'v-chip ' + (tags <= 5 ? 'ok' : 'warn');
+
+        const vLinks = document.getElementById('vLinks');
+        vLinks.textContent = hasLink ? 'Link Found ✕' : 'Zero Links ✓';
+        vLinks.className = 'v-chip ' + (hasLink ? 'warn' : 'ok');
+
+        const firstLine = txt.split('\n')[0].trim();
+        const words = firstLine ? firstLine.split(/\s+/).slice(0, 3).join(' ') : 'Type caption above to preview first 3 words...';
+        document.getElementById('hookPreviewText').textContent = firstLine ? `${words} ... more` : words;
+      }
+      igCaption.addEventListener('input', updateCaptionValidator);
+
+      function copyTextSafe(text, okMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(okMsg)).catch(() => fallbackCopy(text, okMsg));
+        } else {
+          fallbackCopy(text, okMsg);
+        }
+      }
+      function fallbackCopy(text, okMsg) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); showToast(okMsg); } catch (_) { showToast('Select & copy manually'); }
+        document.body.removeChild(ta);
+      }
+
+      document.getElementById('copyCaptionBtn').addEventListener('click', () => {
+        if (!igCaption.value.trim()) { showToast('Write a caption first'); return; }
+        copyTextSafe(igCaption.value, 'Caption copied!');
+      });
+
+      // Stage Pipeline Controls (Compare / Undo / Apply & Carry)
+      const compareBtn = document.getElementById('compareBtn');
+      const setCompare = val => { state.comparing = val; renderStage(); };
+      compareBtn.addEventListener('pointerdown', () => setCompare(true));
+      compareBtn.addEventListener('pointerup', () => setCompare(false));
+      compareBtn.addEventListener('pointerleave', () => { if (state.comparing) setCompare(false); });
+
+      document.getElementById('undoCommitBtn').addEventListener('click', () => {
+        if (!state.undoStack.length) { showToast('Nothing to undo'); return; }
+        const prev = state.undoStack.pop();
+        workCanvas.width = prev.width;
+        workCanvas.height = prev.height;
+        wCtx.clearRect(0, 0, prev.width, prev.height);
+        wCtx.drawImage(prev, 0, 0);
+        clearMask();
+        renderStage();
+        showToast('Reverted last edit');
+      });
+
+      document.getElementById('commitPipelineBtn').addEventListener('click', () => {
+        pushUndoSnapshot();
+        const baked = buildOutputCanvas(true);
+        workCanvas.width = baked.width;
+        workCanvas.height = baked.height;
+        wCtx.clearRect(0, 0, baked.width, baked.height);
+        wCtx.drawImage(baked, 0, 0);
+        if (state.images[state.activeIdx]) {
+          const updated = document.createElement('canvas');
+          updated.width = baked.width;
+          updated.height = baked.height;
+          updated.getContext('2d').drawImage(baked, 0, 0);
+          state.images[state.activeIdx].canvas = updated;
+          renderThumbs();
+        }
+        // Reset scale back to 1x after baking so we don't accidentally double-upscale
+        if (state.activeTab === 'upscaler') {
+          state.scale = 1;
+          document.querySelectorAll('#scalePills .pill').forEach(x => x.classList.toggle('active', x.dataset.scale === '1'));
+          document.getElementById('upscaleTargetBadge').textContent = '1× Enhance';
+        }
+        renderStage();
+        showToast('Applied! Switch tabs to continue editing');
+      });
+
+      // Export Buttons
+      function downloadExport(mime, ext, quality) {
+        const out = buildOutputCanvas(true);
+        const link = document.createElement('a');
+        const base = ((state.images[state.activeIdx] && state.images[state.activeIdx].name) || 'ACNi_Image').replace(/\.[^.]+$/, '');
+        link.download = `${base}_ACNi_${state.activeTab}.${ext}`;
+        link.href = out.toDataURL(mime, quality);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast(`Exported ${out.width}×${out.height} ${ext.toUpperCase()}`);
+      }
+      document.getElementById('downloadPngBtn').addEventListener('click', () => downloadExport('image/png', 'png', 1.0));
+      document.getElementById('downloadJpgBtn').addEventListener('click', () => downloadExport('image/jpeg', 'jpg', 0.94));
+
+      // ---------- Tab 5: AI Image Generator & Prompt Enhancer ----------
+      const apiKeyInput = document.getElementById('geminiApiKey');
+      try {
+        const savedKey = localStorage.getItem('acni_gemini_key');
+        if (savedKey) apiKeyInput.value = savedKey;
+      } catch (_) {}
+
+      apiKeyInput.addEventListener('change', () => {
+        try { localStorage.setItem('acni_gemini_key', apiKeyInput.value.trim()); } catch (_) {}
+      });
+
+      document.querySelectorAll('#aiStylePills .pill').forEach(p => {
+        p.addEventListener('click', () => {
+          state.aiStyle = p.dataset.style;
+          document.querySelectorAll('#aiStylePills .pill').forEach(x => x.classList.toggle('active', x === p));
+        });
+      });
+
+      const styleSuffixes = {
+        cinema: ', hyper-realistic 3D cinema photography, dramatic anamorphic lighting, volumetric depth, ultra crisp 4K detail, zero text, zero watermark',
+        realty: ', architectural magazine photography, golden hour sunlight, lush Chennai tropical greenery, crystal sharp lines, natural sky reflections, zero text, zero watermark',
+        poster: ', clean luxury dark navy and metallic gold studio backdrop, dramatic rim lighting, generous clean negative space for typography, zero text, zero watermark'
+      };
+
+      document.getElementById('enhancePromptBtn').addEventListener('click', () => {
+        const inp = document.getElementById('aiPromptInput');
+        const base = inp.value.trim();
+        if (!base) { showToast('Type your image idea first'); return; }
+        if (!base.includes('zero watermark')) {
+          inp.value = base + (styleSuffixes[state.aiStyle] || styleSuffixes.cinema);
+        }
+        showToast('Upgraded to ACNi Studio Pro Prompt!');
+      });
+
+      document.getElementById('copyPromptBtn').addEventListener('click', () => {
+        const txt = document.getElementById('aiPromptInput').value.trim();
+        if (!txt) { showToast('Write a prompt first'); return; }
+        copyTextSafe(txt, 'Pro Prompt copied for Gemini / Flow!');
+      });
+
+      document.getElementById('generateAiImgBtn').addEventListener('click', async () => {
+        const key = apiKeyInput.value.trim();
+        const prompt = document.getElementById('aiPromptInput').value.trim();
+        if (!prompt) { showToast('Enter an image prompt first'); return; }
+        if (!key) {
+          showToast('Paste your free Google AI Studio key above, or tap Copy Prompt');
+          return;
+        }
+        try { localStorage.setItem('acni_gemini_key', key); } catch (_) {}
+
+        const btn = document.getElementById('generateAiImgBtn');
+        btn.disabled = true;
+        btn.textContent = 'Generating...';
+        try {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict?key=${encodeURIComponent(key)}`;
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              instances: [{ prompt }],
+              parameters: { sampleCount: 1, aspectRatio: '3:4' }
+            })
+          });
+          const data = await res.json();
+          const b64 = data && data.predictions && data.predictions[0] && data.predictions[0].bytesBase64Encoded;
+          if (!b64) {
+            const errMsg = (data && data.error && data.error.message) || 'Check API key or quota';
+            showToast('API Error: ' + errMsg.slice(0, 60));
+          } else {
+            const dataUrl = 'data:image/png;base64,' + b64;
+            document.getElementById('aiResultImg').src = dataUrl;
+            document.getElementById('aiPreviewWrap').style.display = 'block';
+            showToast('Image generated! Tap Send to Editor to upscale or stamp');
+          }
+        } catch (err) {
+          showToast('Network/API error — check connection & key');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '🎨 Generate High-Res Image';
+        }
+      });
+
+      document.getElementById('sendAiToEditorBtn').addEventListener('click', () => {
+        const imgEl = document.getElementById('aiResultImg');
+        if (!imgEl.src) return;
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement('canvas');
+          c.width = img.naturalWidth;
+          c.height = img.naturalHeight;
+          c.getContext('2d').drawImage(img, 0, 0);
+          state.images.unshift({ name: 'AI_Generated.png', canvas: c });
+          state.activeIdx = 0;
+          loadCanvasAsActive(c, 'AI_Generated.png');
+          renderThumbs();
+          document.querySelector('[data-tab="upscaler"]').click();
+          showToast('Loaded into Upscaler!');
+        };
+        img.src = imgEl.src;
+      });
+
+      // ==========================================================
+      // TAB 6: TEAM VIDEO STUDIO (WebCodecs + mp4-muxer + Fallback)
+      // ==========================================================
+      const tvState = {
+        loaded: false,
+        isDemo: false,
+        demoTime: 0,
+        demoDuration: 6.0,
+        playing: false,
+        rafId: null,
+        lastTs: 0,
+        duration: 6.0,
+        srcW: 1080,
+        srcH: 1920,
+        trimStart: 0,
+        trimEnd: 6.0,
+        aspect: '9:16',
+        panX: 50,
+        panY: 50,
+        maskOn: true,
+        maskStyle: 'emerald',
+        maskX: 5,
+        maskY: 82,
+        maskW: 90,
+        maskH: 10,
+        overlayOn: true,
+        agentName: 'Ivarajan A • ACNi Landmark Realty',
+        agentPhone: '+91 86100 80715',
+        agentTag: 'Chennai Verified Plots • Site Visit on WhatsApp',
+        overlayPos: 'bottom',
+        quality: 14000000,
+        keepAudio: true,
+        exporting: false,
+        draggingMask: false,
+        dragOffsetX: 0,
+        dragOffsetY: 0,
+        objectUrl: null
+      };
+
+      const tvVideo = document.getElementById('tvSourceVideo');
+      const tvCanvas = document.getElementById('tvPreviewCanvas');
+      const tvCtx = tvCanvas.getContext('2d');
+      const tvEmptyHint = document.getElementById('tvEmptyHint');
+      const tvResBadge = document.getElementById('tvResBadge');
+      const tvScrubber = document.getElementById('tvScrubber');
+      const tvTimeReadout = document.getElementById('tvTimeReadout');
+      const tvPlayPauseBtn = document.getElementById('tvPlayPauseBtn');
+      const tvTrimStart = document.getElementById('tvTrimStart');
+      const tvTrimEnd = document.getElementById('tvTrimEnd');
+      const tvProgressWrap = document.getElementById('tvProgressWrap');
+      const tvProgressLabel = document.getElementById('tvProgressLabel');
+      const tvProgressPct = document.getElementById('tvProgressPct');
+      const tvProgressFill = document.getElementById('tvProgressFill');
+
+      function tvGetOutputDims(forExport) {
+        let w = 1080, h = 1920;
+        if (tvState.aspect === '9:16') { w = 1080; h = 1920; }
+        else if (tvState.aspect === '4:5') { w = 1080; h = 1350; }
+        else if (tvState.aspect === '1:1') { w = 1080; h = 1080; }
+        else if (tvState.aspect === '16:9') { w = 1920; h = 1080; }
+        else {
+          w = tvState.srcW || 1080;
+          h = tvState.srcH || 1920;
+          // Ensure even dimensions for H.264
+          w = Math.max(320, Math.floor(w / 2) * 2);
+          h = Math.max(320, Math.floor(h / 2) * 2);
+        }
+        if (!forExport) {
+          const scale = Math.min(540 / w, 960 / h, 1);
+          return {
+            w: Math.max(240, Math.floor((w * scale) / 2) * 2),
+            h: Math.max(240, Math.floor((h * scale) / 2) * 2),
+            exportW: w,
+            exportH: h
+          };
+        }
+        return { w, h, exportW: w, exportH: h };
+      }
+
+      function tvDrawDemoSource(ctx, w, h, t) {
+        // Animated luxury coastal plot walkthrough demo for instant testing
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, '#0a2239');
+        g.addColorStop(0.45, '#1b4965');
+        g.addColorStop(0.55, '#c89b3c');
+        g.addColorStop(1, '#08291d');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+
+        // Moving golden sun glow
+        const sunX = w * (0.5 + 0.08 * Math.sin(t * 0.9));
+        const sunY = h * 0.36;
+        const rad = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, w * 0.38);
+        rad.addColorStop(0, 'rgba(245, 208, 97, 0.95)');
+        rad.addColorStop(0.4, 'rgba(245, 196, 81, 0.25)');
+        rad.addColorStop(1, 'rgba(245, 196, 81, 0)');
+        ctx.fillStyle = rad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Perspective plot road
+        ctx.fillStyle = '#1b2632';
+        ctx.beginPath();
+        ctx.moveTo(w * 0.44, h * 0.50);
+        ctx.lineTo(w * 0.56, h * 0.50);
+        ctx.lineTo(w * 0.88, h);
+        ctx.lineTo(w * 0.12, h);
+        ctx.closePath();
+        ctx.fill();
+
+        // Animated road dashes
+        ctx.strokeStyle = '#f5c451';
+        ctx.lineWidth = Math.max(2, w * 0.008);
+        for (let i = 0; i < 6; i++) {
+          const p = ((i / 6) + (t * 0.35)) % 1;
+          const y1 = h * 0.52 + p * p * (h * 0.48);
+          const y2 = h * 0.52 + Math.min(1, p + 0.08) * Math.min(1, p + 0.08) * (h * 0.48);
+          ctx.beginPath();
+          ctx.moveTo(w * 0.5, y1);
+          ctx.lineTo(w * 0.5, y2);
+          ctx.stroke();
+        }
+
+        // Demo "OLD BROKER CONTACT" text near bottom to demonstrate Masking
+        ctx.fillStyle = 'rgba(0,0,0,0.65)';
+        ctx.fillRect(w * 0.08, h * 0.84, w * 0.84, h * 0.06);
+        ctx.fillStyle = '#ff9f9f';
+        ctx.font = 'bold ' + Math.round(w * 0.036) + 'px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('OLD AGENT: 99999-00000 (MASK ME)', w * 0.5, h * 0.878);
+
+        // Top badge
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        ctx.font = 'bold ' + Math.round(w * 0.042) + 'px sans-serif';
+        ctx.fillText('DEMO SITE WALKTHROUGH • ' + t.toFixed(1) + 's', w * 0.5, h * 0.14);
+      }
+
+      function tvRenderToContext(ctx, outW, outH, currentT) {
+        ctx.save();
+        ctx.fillStyle = '#040914';
+        ctx.fillRect(0, 0, outW, outH);
+
+        if (tvState.isDemo) {
+          tvDrawDemoSource(ctx, outW, outH, currentT);
+        } else if (tvState.loaded && tvVideo.readyState >= 2) {
+          const vw = tvVideo.videoWidth || 1080;
+          const vh = tvVideo.videoHeight || 1920;
+          const srcAspect = vw / vh;
+          const dstAspect = outW / outH;
+          let sx = 0, sy = 0, sw = vw, sh = vh;
+          if (srcAspect > dstAspect) {
+            sw = vh * dstAspect;
+            sx = (vw - sw) * (tvState.panX / 100);
+          } else {
+            sh = vw / dstAspect;
+            sy = (vh - sh) * (tvState.panY / 100);
+          }
+          ctx.drawImage(tvVideo, sx, sy, sw, sh, 0, 0, outW, outH);
+        }
+
+        // 1. Old Contact / Watermark Mask Box
+        if (tvState.maskOn) {
+          const mx = (tvState.maskX / 100) * outW;
+          const my = (tvState.maskY / 100) * outH;
+          const mw = (tvState.maskW / 100) * outW;
+          const mh = (tvState.maskH / 100) * outH;
+          ctx.save();
+          if (tvState.maskStyle === 'frost') {
+            ctx.fillStyle = 'rgba(10, 26, 22, 0.82)';
+            ctx.beginPath();
+            ctx.roundRect ? ctx.roundRect(mx, my, mw, mh, 10) : ctx.rect(mx, my, mw, mh);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(245, 196, 81, 0.35)';
+            ctx.lineWidth = Math.max(1.5, outW * 0.0025);
+            ctx.stroke();
+          } else if (tvState.maskStyle === 'dark') {
+            ctx.fillStyle = '#0b101b';
+            ctx.fillRect(mx, my, mw, mh);
+          } else {
+            const mg = ctx.createLinearGradient(mx, my, mx + mw, my + mh);
+            mg.addColorStop(0, '#062b1b');
+            mg.addColorStop(1, '#0b3d2e');
+            ctx.fillStyle = mg;
+            ctx.beginPath();
+            ctx.roundRect ? ctx.roundRect(mx, my, mw, mh, 8) : ctx.rect(mx, my, mw, mh);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // 2. ACNi Team Member Name & WhatsApp Bar Overlay
+        if (tvState.overlayOn) {
+          const padX = outW * 0.045;
+          const barW = outW - padX * 2;
+          const barH = Math.max(76, outH * 0.105);
+          const barY = tvState.overlayPos === 'top' ? outH * 0.045 : outH - barH - outH * 0.045;
+
+          ctx.save();
+          const bgGrad = ctx.createLinearGradient(padX, barY, padX + barW, barY + barH);
+          bgGrad.addColorStop(0, 'rgba(6, 43, 27, 0.94)');
+          bgGrad.addColorStop(1, 'rgba(11, 28, 46, 0.94)');
+          ctx.fillStyle = bgGrad;
+          ctx.beginPath();
+          ctx.roundRect ? ctx.roundRect(padX, barY, barW, barH, Math.round(outW * 0.025)) : ctx.rect(padX, barY, barW, barH);
+          ctx.fill();
+
+          ctx.strokeStyle = '#e5b83b';
+          ctx.lineWidth = Math.max(2, outW * 0.0035);
+          ctx.stroke();
+
+          // Left gold accent pill
+          ctx.fillStyle = '#e5b83b';
+          ctx.fillRect(padX + outW * 0.024, barY + barH * 0.18, Math.max(4, outW * 0.007), barH * 0.64);
+
+          const textX = padX + outW * 0.052;
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+
+          // Agent Name
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '700 ' + Math.round(outW * 0.036) + 'px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+          ctx.fillText(tvState.agentName || 'ACNi Landmark Realty', textX, barY + barH * 0.31, barW * 0.58);
+
+          // Subtitle / Location
+          ctx.fillStyle = '#b9d6c9';
+          ctx.font = '500 ' + Math.round(outW * 0.024) + 'px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+          ctx.fillText(tvState.agentTag || '', textX, barY + barH * 0.68, barW * 0.58);
+
+          // Right WhatsApp Gold Pill
+          const phoneTxt = '📞 ' + (tvState.agentPhone || '+91 86100 80715');
+          ctx.font = '800 ' + Math.round(outW * 0.028) + 'px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+          const pillW = Math.min(barW * 0.36, ctx.measureText(phoneTxt).width + outW * 0.045);
+          const pillH = barH * 0.50;
+          const pillX = padX + barW - pillW - outW * 0.025;
+          const pillY = barY + (barH - pillH) / 2;
+
+          ctx.fillStyle = '#e5b83b';
+          ctx.beginPath();
+          ctx.roundRect ? ctx.roundRect(pillX, pillY, pillW, pillH, pillH / 2) : ctx.rect(pillX, pillY, pillW, pillH);
+          ctx.fill();
+
+          ctx.fillStyle = '#062416';
+          ctx.textAlign = 'center';
+          ctx.fillText(phoneTxt, pillX + pillW / 2, pillY + pillH / 2 + 1, pillW - 12);
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      function tvRenderFrame() {
+        const dims = tvGetOutputDims(false);
+        if (tvCanvas.width !== dims.w || tvCanvas.height !== dims.h) {
+          tvCanvas.width = dims.w;
+          tvCanvas.height = dims.h;
+        }
+        const curT = tvState.isDemo ? tvState.demoTime : (tvVideo.currentTime || 0);
+        if (tvState.loaded || tvState.isDemo) {
+          tvEmptyHint.style.display = 'none';
+          tvRenderToContext(tvCtx, dims.w, dims.h, curT);
+          tvResBadge.textContent = dims.exportW + '×' + dims.exportH + ' • Trim: ' + (tvState.trimEnd - tvState.trimStart).toFixed(1) + 's';
+        } else {
+          tvCtx.fillStyle = '#040914';
+          tvCtx.fillRect(0, 0, dims.w, dims.h);
+          tvEmptyHint.style.display = 'flex';
+        }
+        tvTimeReadout.textContent = curT.toFixed(1) + 's / ' + tvState.duration.toFixed(1) + 's';
+      }
+      window.__tvRenderFrame = tvRenderFrame;
+
+      function tvTick(ts) {
+        if (!tvState.playing) return;
+        if (!tvState.lastTs) tvState.lastTs = ts;
+        const dt = (ts - tvState.lastTs) / 1000;
+        tvState.lastTs = ts;
+
+        if (tvState.isDemo) {
+          tvState.demoTime += dt;
+          if (tvState.demoTime >= tvState.trimEnd) tvState.demoTime = tvState.trimStart;
+          tvScrubber.value = tvState.demoTime;
+        } else if (tvState.loaded) {
+          if (tvVideo.currentTime >= tvState.trimEnd || tvVideo.ended) {
+            tvVideo.currentTime = tvState.trimStart;
+          }
+          tvScrubber.value = tvVideo.currentTime;
+        }
+        tvRenderFrame();
+        tvState.rafId = requestAnimationFrame(tvTick);
+      }
+
+      function tvStopPlay() {
+        tvState.playing = false;
+        if (tvState.rafId) { cancelAnimationFrame(tvState.rafId); tvState.rafId = null; }
+        if (!tvState.isDemo && !tvVideo.paused) tvVideo.pause();
+        tvPlayPauseBtn.textContent = '▶ Play';
+      }
+
+      function tvSyncTrimSliders(dur) {
+        tvState.duration = Math.max(0.5, dur);
+        tvState.trimStart = 0;
+        tvState.trimEnd = Number(tvState.duration.toFixed(1));
+        tvTrimStart.max = tvState.duration.toFixed(1);
+        tvTrimEnd.max = tvState.duration.toFixed(1);
+        tvTrimStart.value = 0;
+        tvTrimEnd.value = tvState.trimEnd;
+        tvScrubber.max = tvState.duration.toFixed(1);
+        tvScrubber.value = 0;
+        document.getElementById('tvTrimStartVal').textContent = '0.0s';
+        document.getElementById('tvTrimEndVal').textContent = tvState.trimEnd.toFixed(1) + 's';
+      }
+
+      function tvLoadVideoFile(file) {
+        if (!file) return;
+        tvStopPlay();
+        if (tvState.objectUrl) URL.revokeObjectURL(tvState.objectUrl);
+        tvState.objectUrl = URL.createObjectURL(file);
+        tvState.isDemo = false;
+        tvVideo.src = tvState.objectUrl;
+        tvVideo.load();
+        tvVideo.onloadedmetadata = () => {
+          tvState.loaded = true;
+          tvState.srcW = tvVideo.videoWidth || 1080;
+          tvState.srcH = tvVideo.videoHeight || 1920;
+          tvSyncTrimSliders(tvVideo.duration || 10);
+          tvVideo.currentTime = 0;
+          showToast('Loaded video: ' + file.name);
+        };
+        tvVideo.onseeked = () => { if (!tvState.exporting) tvRenderFrame(); };
+      }
+
+      document.getElementById('tvChooseBtn').addEventListener('click', () => document.getElementById('tvFileInput').click());
+      document.getElementById('tvFileInput').addEventListener('change', e => tvLoadVideoFile(e.target.files[0]));
+      document.getElementById('tvLoadDemoBtn').addEventListener('click', () => {
+        tvStopPlay();
+        tvState.isDemo = true;
+        tvState.loaded = true;
+        tvState.srcW = 1080;
+        tvState.srcH = 1920;
+        tvState.demoTime = 0;
+        tvSyncTrimSliders(6.0);
+        tvRenderFrame();
+        showToast('Loaded 6s Demo Site Clip!');
+      });
+
+      tvPlayPauseBtn.addEventListener('click', () => {
+        if (!tvState.loaded && !tvState.isDemo) {
+          showToast('Upload a video or tap Load Demo Clip first');
+          return;
+        }
+        if (tvState.playing) {
+          tvStopPlay();
+        } else {
+          tvState.playing = true;
+          tvState.lastTs = 0;
+          tvPlayPauseBtn.textContent = '⏸ Pause';
+          if (tvState.isDemo) {
+            if (tvState.demoTime < tvState.trimStart || tvState.demoTime >= tvState.trimEnd) tvState.demoTime = tvState.trimStart;
+          } else {
+            if (tvVideo.currentTime < tvState.trimStart || tvVideo.currentTime >= tvState.trimEnd) tvVideo.currentTime = tvState.trimStart;
+            tvVideo.muted = !tvState.keepAudio;
+            tvVideo.play().catch(() => {});
+          }
+          tvState.rafId = requestAnimationFrame(tvTick);
+        }
+      });
+
+      tvScrubber.addEventListener('input', e => {
+        const t = Number(e.target.value);
+        if (tvState.isDemo) { tvState.demoTime = t; tvRenderFrame(); }
+        else if (tvState.loaded) { tvVideo.currentTime = t; }
+      });
+
+      // Control bindings
+      tvTrimStart.addEventListener('input', e => {
+        tvState.trimStart = Math.min(Number(e.target.value), tvState.trimEnd - 0.3);
+        e.target.value = tvState.trimStart;
+        document.getElementById('tvTrimStartVal').textContent = tvState.trimStart.toFixed(1) + 's';
+        if (tvState.isDemo) tvState.demoTime = tvState.trimStart;
+        else if (tvState.loaded) tvVideo.currentTime = tvState.trimStart;
+        tvRenderFrame();
+      });
+      tvTrimEnd.addEventListener('input', e => {
+        tvState.trimEnd = Math.max(Number(e.target.value), tvState.trimStart + 0.3);
+        e.target.value = tvState.trimEnd;
+        document.getElementById('tvTrimEndVal').textContent = tvState.trimEnd.toFixed(1) + 's';
+        tvRenderFrame();
+      });
+      document.getElementById('tvAspect').addEventListener('change', e => { tvState.aspect = e.target.value; tvRenderFrame(); });
+      document.getElementById('tvPanX').addEventListener('input', e => { tvState.panX = Number(e.target.value); document.getElementById('tvPanXVal').textContent = tvState.panX + '%'; tvRenderFrame(); });
+      document.getElementById('tvPanY').addEventListener('input', e => { tvState.panY = Number(e.target.value); document.getElementById('tvPanYVal').textContent = tvState.panY + '%'; tvRenderFrame(); });
+      document.getElementById('tvMaskOn').addEventListener('change', e => { tvState.maskOn = e.target.checked; tvRenderFrame(); });
+      document.getElementById('tvMaskStyle').addEventListener('change', e => { tvState.maskStyle = e.target.value; tvRenderFrame(); });
+      document.getElementById('tvMaskX').addEventListener('input', e => { tvState.maskX = Number(e.target.value); document.getElementById('tvMaskXVal').textContent = tvState.maskX + '%'; tvRenderFrame(); });
+      document.getElementById('tvMaskY').addEventListener('input', e => { tvState.maskY = Number(e.target.value); document.getElementById('tvMaskYVal').textContent = tvState.maskY + '%'; tvRenderFrame(); });
+      document.getElementById('tvMaskW').addEventListener('input', e => { tvState.maskW = Number(e.target.value); document.getElementById('tvMaskWVal').textContent = tvState.maskW + '%'; tvRenderFrame(); });
+      document.getElementById('tvMaskH').addEventListener('input', e => { tvState.maskH = Number(e.target.value); document.getElementById('tvMaskHVal').textContent = tvState.maskH + '%'; tvRenderFrame(); });
+      document.getElementById('tvOverlayOn').addEventListener('change', e => { tvState.overlayOn = e.target.checked; tvRenderFrame(); });
+      document.getElementById('tvAgentName').addEventListener('input', e => { tvState.agentName = e.target.value; tvRenderFrame(); });
+      document.getElementById('tvAgentPhone').addEventListener('input', e => { tvState.agentPhone = e.target.value; tvRenderFrame(); });
+      document.getElementById('tvAgentTag').addEventListener('input', e => { tvState.agentTag = e.target.value; tvRenderFrame(); });
+      document.getElementById('tvOverlayPos').addEventListener('change', e => { tvState.overlayPos = e.target.value; tvRenderFrame(); });
+      document.getElementById('tvQuality').addEventListener('change', e => { tvState.quality = Number(e.target.value); });
+      document.getElementById('tvKeepAudio').addEventListener('change', e => { tvState.keepAudio = e.target.checked; });
+
+      // Direct drag on preview canvas to reposition Old Contact Mask
+      function tvCanvasPt(e) {
+        const rect = tvCanvas.getBoundingClientRect();
+        const cx = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+        const cy = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top;
+        return { px: (cx / rect.width) * 100, py: (cy / rect.height) * 100 };
+      }
+      tvCanvas.addEventListener('pointerdown', e => {
+        if (!tvState.maskOn || (!tvState.loaded && !tvState.isDemo)) return;
+        const pt = tvCanvasPt(e);
+        if (pt.px >= tvState.maskX && pt.px <= tvState.maskX + tvState.maskW && pt.py >= tvState.maskY && pt.py <= tvState.maskY + tvState.maskH) {
+          tvState.draggingMask = true;
+          tvState.dragOffsetX = pt.px - tvState.maskX;
+          tvState.dragOffsetY = pt.py - tvState.maskY;
+          tvCanvas.setPointerCapture && tvCanvas.setPointerCapture(e.pointerId);
+        }
+      });
+      tvCanvas.addEventListener('pointermove', e => {
+        if (!tvState.draggingMask) return;
+        const pt = tvCanvasPt(e);
+        tvState.maskX = Math.max(0, Math.min(100 - tvState.maskW, Math.round(pt.px - tvState.dragOffsetX)));
+        tvState.maskY = Math.max(0, Math.min(100 - tvState.maskH, Math.round(pt.py - tvState.dragOffsetY)));
+        document.getElementById('tvMaskX').value = tvState.maskX;
+        document.getElementById('tvMaskY').value = tvState.maskY;
+        document.getElementById('tvMaskXVal').textContent = tvState.maskX + '%';
+        document.getElementById('tvMaskYVal').textContent = tvState.maskY + '%';
+        tvRenderFrame();
+      });
+      tvCanvas.addEventListener('pointerup', () => { tvState.draggingMask = false; });
+
+      function tvSetProgress(show, label, pct) {
+        tvProgressWrap.classList.toggle('show', show);
+        if (label) tvProgressLabel.textContent = label;
+        const p = Math.max(0, Math.min(100, Math.round(pct || 0)));
+        tvProgressPct.textContent = p + '%';
+        tvProgressFill.style.width = p + '%';
+      }
+
+      function tvDownloadBlob(blob, ext) {
+        const cleanName = (tvState.agentName || 'ACNi_Team').replace(/[^a-zA-Z0-9]+/g, '_').slice(0, 28);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'ACNi_TeamVideo_' + cleanName + '.' + ext;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+      }
+
+      // 1. WebCodecs + mp4-muxer Frame-Exact High-Bitrate MP4 Export
+      document.getElementById('tvExportMp4Btn').addEventListener('click', async () => {
+        if (!tvState.loaded && !tvState.isDemo) {
+          showToast('Upload a video or tap Load Demo Clip first');
+          return;
+        }
+        if (tvState.exporting) return;
+        if (typeof VideoEncoder === 'undefined' || typeof Mp4Muxer === 'undefined') {
+          showToast('WebCodecs MP4 not supported on this browser — using Export w/ Audio instead');
+          document.getElementById('tvExportAudioBtn').click();
+          return;
+        }
+
+        tvStopPlay();
+        tvState.exporting = true;
+        const btn = document.getElementById('tvExportMp4Btn');
+        btn.disabled = true;
+
+        try {
+          const dims = tvGetOutputDims(true);
+          const fps = 30;
+          const dur = Math.max(0.4, tvState.trimEnd - tvState.trimStart);
+          const totalFrames = Math.ceil(dur * fps);
+
+          const off = document.createElement('canvas');
+          off.width = dims.w;
+          off.height = dims.h;
+          const offCtx = off.getContext('2d');
+
+          const muxer = new Mp4Muxer.Muxer({
+            target: new Mp4Muxer.ArrayBufferTarget(),
+            video: { codec: 'avc', width: dims.w, height: dims.h },
+            fastStart: 'in-memory'
+          });
+
+          const encoder = new VideoEncoder({
+            output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+            error: err => { throw err; }
+          });
+
+          const codecCandidates = ['avc1.640028', 'avc1.4d002a', 'avc1.42001f'];
+          let chosenCodec = 'avc1.42001f';
+          for (const c of codecCandidates) {
+            const sup = await VideoEncoder.isConfigSupported({
+              codec: c, width: dims.w, height: dims.h, bitrate: tvState.quality, framerate: fps
+            });
+            if (sup && sup.supported) { chosenCodec = c; break; }
+          }
+
+          encoder.configure({
+            codec: chosenCodec,
+            width: dims.w,
+            height: dims.h,
+            bitrate: tvState.quality,
+            framerate: fps
+          });
+
+          tvSetProgress(true, 'WebCodecs H.264 MP4 Encoding (' + dims.w + '×' + dims.h + ')...', 2);
+
+          for (let i = 0; i < totalFrames; i++) {
+            const t = tvState.trimStart + (i / fps);
+            if (!tvState.isDemo) {
+              await new Promise(res => {
+                const done = () => { tvVideo.removeEventListener('seeked', done); res(); };
+                tvVideo.addEventListener('seeked', done);
+                tvVideo.currentTime = Math.min(t, tvState.duration - 0.02);
+              });
+            }
+            tvRenderToContext(offCtx, dims.w, dims.h, t);
+            const frame = new VideoFrame(off, { timestamp: Math.round((i / fps) * 1e6), duration: Math.round((1 / fps) * 1e6) });
+            encoder.encode(frame, { keyFrame: i % 60 === 0 });
+            frame.close();
+            if (i % 5 === 0) {
+              tvSetProgress(true, 'Encoding frame ' + (i + 1) + ' / ' + totalFrames + '...', ((i + 1) / totalFrames) * 95);
+              await new Promise(r => setTimeout(r, 0));
+            }
+          }
+
+          tvSetProgress(true, 'Muxing MP4 container...', 98);
+          await encoder.flush();
+          muxer.finalize();
+          const blob = new Blob([muxer.target.buffer], { type: 'video/mp4' });
+          tvDownloadBlob(blob, 'mp4');
+          tvSetProgress(true, 'MP4 Export Complete!', 100);
+          showToast('Exported Master MP4 (' + (blob.size / 1e6).toFixed(1) + ' MB)!');
+        } catch (err) {
+          showToast('WebCodecs error: ' + (err && err.message ? err.message : 'Try Export w/ Audio'));
+        } finally {
+          tvState.exporting = false;
+          btn.disabled = false;
+          setTimeout(() => tvSetProgress(false), 2500);
+        }
+      });
+
+      // 2. Real-Time Export with Original Audio (MediaRecorder)
+      document.getElementById('tvExportAudioBtn').addEventListener('click', async () => {
+        if (!tvState.loaded && !tvState.isDemo) {
+          showToast('Upload a video or tap Load Demo Clip first');
+          return;
+        }
+        if (tvState.exporting) return;
+        tvStopPlay();
+        tvState.exporting = true;
+        const btn = document.getElementById('tvExportAudioBtn');
+        btn.disabled = true;
+
+        try {
+          const dims = tvGetOutputDims(true);
+          const off = document.createElement('canvas');
+          off.width = dims.w;
+          off.height = dims.h;
+          const offCtx = off.getContext('2d');
+
+          const canvasStream = off.captureStream(30);
+          let combinedStream = canvasStream;
+          if (!tvState.isDemo && tvState.keepAudio && tvVideo.captureStream) {
+            try {
+              const vStream = tvVideo.captureStream();
+              const audioTracks = vStream.getAudioTracks();
+              if (audioTracks.length) {
+                combinedStream = new MediaStream([...canvasStream.getVideoTracks(), ...audioTracks]);
+              }
+            } catch (_) {}
+          }
+
+          const mimeCandidates = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/webm;codecs=vp9,opus', 'video/webm'];
+          const mime = mimeCandidates.find(m => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(m)) || '';
+          const rec = new MediaRecorder(combinedStream, mime ? { mimeType: mime, videoBitsPerSecond: tvState.quality } : { videoBitsPerSecond: tvState.quality });
+          const chunks = [];
+          rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+
+          const dur = Math.max(0.4, tvState.trimEnd - tvState.trimStart);
+          tvSetProgress(true, 'Recording real-time video + audio...', 5);
+
+          await new Promise((resolve, reject) => {
+            rec.onstop = resolve;
+            rec.onerror = reject;
+            rec.start(200);
+
+            const startWall = performance.now();
+            if (!tvState.isDemo) {
+              tvVideo.currentTime = tvState.trimStart;
+              tvVideo.muted = !tvState.keepAudio;
+              tvVideo.play().catch(() => {});
+            }
+
+            function step() {
+              const elapsed = (performance.now() - startWall) / 1000;
+              const curT = tvState.isDemo ? (tvState.trimStart + elapsed) : (tvVideo.currentTime || (tvState.trimStart + elapsed));
+              tvRenderToContext(offCtx, dims.w, dims.h, curT);
+              tvSetProgress(true, 'Recording ' + Math.min(elapsed, dur).toFixed(1) + 's / ' + dur.toFixed(1) + 's...', (elapsed / dur) * 100);
+              if (elapsed >= dur || (!tvState.isDemo && (tvVideo.currentTime >= tvState.trimEnd || tvVideo.ended))) {
+                if (!tvState.isDemo) tvVideo.pause();
+                rec.stop();
+                return;
+              }
+              requestAnimationFrame(step);
+            }
+            requestAnimationFrame(step);
+          });
+
+          const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+          const blob = new Blob(chunks, { type: mime || 'video/webm' });
+          tvDownloadBlob(blob, ext);
+          showToast('Exported ' + ext.toUpperCase() + ' (' + (blob.size / 1e6).toFixed(1) + ' MB)!');
+        } catch (err) {
+          showToast('Export error: ' + (err && err.message ? err.message : 'Failed'));
+        } finally {
+          tvState.exporting = false;
+          btn.disabled = false;
+          setTimeout(() => tvSetProgress(false), 2000);
+        }
+      });
+
+      // Drag-and-drop onto Video Upload Zone
+      const tvUploadZone = document.getElementById('tvUploadZone');
+      tvUploadZone.addEventListener('dragover', e => { e.preventDefault(); tvUploadZone.style.borderColor = 'var(--gold)'; });
+      tvUploadZone.addEventListener('dragleave', () => { tvUploadZone.style.borderColor = ''; });
+      tvUploadZone.addEventListener('drop', e => {
+        e.preventDefault();
+        tvUploadZone.style.borderColor = '';
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) tvLoadVideoFile(e.dataTransfer.files[0]);
+      });
+
+      // Boot
+      initSample();
+    })();
+  </script>
+</body>
+</html>
